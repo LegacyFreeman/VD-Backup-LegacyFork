@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # ======================================================================
-#  {MODULE}  ::  {TAGLINE}
-#  {DESCRIPTION}
+#  VD BACKUP  ::  root backup & restore, no grant prompt
+#  Full app/data backup & restore as root: KernelSU/APatch/Magisk WebUI.
 #
 #  Copyright (C) 2026  VD171
-#  SPDX-License-Identifier: {LICENSE}
+#  SPDX-License-Identifier: AGPL-3.0-or-later
+#
+#  Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+#  modified version, even as a service, and you MUST offer its source.
 #
 #  Site           : https://vd171.ru
 #  Site           : https://vd.priv8.ru
-#  Source         : https://github.com/VD171/{REPO}
+#  Source         : https://github.com/VD171/VD-Backup
 #  GitHub         : @VD171 https://github.com/VD171
 #  XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
-#  XDA thread     : {XDA_THREAD}
+#  XDA thread     : https://xdaforums.com/t/VD-Backup.4807267/
 #  Telegram       : @VD_Priv8 https://t.me/VD_Priv8
 #  Channel        : @Priv8_VD https://t.me/Priv8_VD
 #  Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
@@ -19,7 +22,7 @@
 # ======================================================================
 #
 #  Generate the project Wiki from docs/. Single source of generation, used by
-#  both the GitHub wiki-sync workflow and the manual Forgejo wiki push, so both
+#  both the GitHub wiki-sync workflow and the manual mirror wiki push, so both
 #  wikis are byte-identical. docs/ stays the source of truth; this renders a
 #  Home, a _Sidebar and a Languages index around the mirrored pages.
 #
@@ -275,7 +278,7 @@ write_home() {   # <code>
 write_home en
 for _c in $NAV_LANGS; do write_home "$_c"; done
 
-# home-note mode: the Claude attribution footer lands on the generated Home pages here (every
+# home-note mode: the documentation attribution footer lands on the generated Home pages here (every
 # other page carries it from its docs/ source). append-all mode already did Home inside write_home
 # and does the doc pages in the prepend_nav loop below.
 if [ "$WIKI_FOOTER_MODE" = home-note ]; then

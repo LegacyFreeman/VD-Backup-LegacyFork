@@ -107,12 +107,13 @@ TREE=_shipped                        # == exactly what every device flashes
   (VD-Backup is self-contained: no `zygisk/`, no `system/`, no real `sepolicy.rule`), so every update
   applies live.
 
-## Retention (prune orphan blobs)
+## Retention (prune orphan blobs) - REQUIRED every release
 
 Blobs are content-addressed and immutable: the packer dedups by sha256 and only ever ADDS, so `blobs/`
-grows every release. Keep the feed (and the Pages site) small with `vdlu-gc`, which removes blobs that NO
-retained manifest references. Archive each signed manifest first so the GC has version history, then prune
-(dry-run by default, `--apply` to delete):
+grows every release. Pruning orphan blobs with `vdlu-gc` is a MANDATORY step of every feed publish, not an
+occasional cleanup: skip it and the Pages feed grows without bound. It removes only blobs that NO retained
+manifest references. Archive each signed manifest first so the GC has version history, then prune (dry-run
+by default, `--apply` to delete):
 
 ```sh
 FEED=<the feed dir produced above>              # manifest.json + blobs/
@@ -128,6 +129,29 @@ archived versions, and never removes a blob a retained release still needs (fail
 with no retained manifest). Deleting a blob frees the Pages site but not git history, keep the public feed
 on a dedicated, squashable/orphan branch, blobs are reproducible from the tagged commit by `vdlu-pack`, so
 resetting the feed branch loses nothing.
+
+This prune does NOT conflict with the "never remove content" rule: a VDLU blob is content-addressed cache
+derived from the tagged release tree, not primary content. Every device fetches the CURRENT manifest, whose
+blobs are all kept, and the hardened engine never serves an older manifest, so a pruned orphan is
+unreachable, and any blob is regenerable byte-for-byte with `vdlu-pack` from its tagged commit. The archived
+manifests under `manifests/` stay as an audit trail even after their unique blobs are pruned.
+
+After `--apply`, ALWAYS run the post-prune sanity check before committing: every blob the current manifest
+references must still be present (a `--keep-last` off-by-one or a wrong feed dir would silently strand the
+live release). Fail the publish if any is missing:
+
+```sh
+python3 - "$FEED" <<'PY'
+import json, os, sys
+feed = sys.argv[1]
+m = json.load(open(os.path.join(feed, "manifest.json")))
+refs = {f["sha256"] for f in m.get("files", []) if f.get("sha256")}
+have = {os.path.splitext(b)[0] for b in os.listdir(os.path.join(feed, "blobs"))}
+missing = refs - have
+print("refs=%d present=%d missing=%d" % (len(refs), len(refs) - len(missing), len(missing)))
+sys.exit(1 if missing else 0)
+PY
+```
 
 ## Publish
 

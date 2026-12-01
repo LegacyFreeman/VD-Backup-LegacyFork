@@ -26,6 +26,12 @@
 
 All notable changes to VDBackup are documented here. English only.
 
+## v1.21
+
+Fixes:
+
+- The scheduled-job form no longer resets the Destination field to "local" after you save a job: the destination you picked stays selected. The job was always stored with the destination you chose, and the saved job in the list showed it; only the form's display was reverting. ([#50](https://github.com/VD171/VD-Backup/issues/50))
+
 ## v1.20
 
 New:

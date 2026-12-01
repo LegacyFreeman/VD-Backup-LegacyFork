@@ -1967,6 +1967,12 @@ function filterJobPicker(q) {
   }
   $("#job-app-nomatch").hidden = shown > 0;
 }
+// refresh only the saved-jobs list, leaving the form untouched: rebuilding the form
+// (loadSchedule) after a save would reset the destination dropdown to its first option,
+// so the Destination the user just picked appeared to revert to "local".
+function refreshJobs() {
+  helper("schedule-list").then(function (r) { renderJobs(r && r.jobs ? r.jobs : []); });
+}
 function loadSchedule() {
   jobSel = {};
   var sb = $("#job-app-search"); if (sb) sb.value = "";
@@ -1979,7 +1985,7 @@ function loadSchedule() {
   }
   buildDayToggles();
   buildJobUsers();
-  helper("schedule-list").then(function (r) { renderJobs(r && r.jobs ? r.jobs : []); });
+  refreshJobs();
 }
 // weekday gate: 7 toggle buttons, 0=Sunday..6=Saturday (matches the engine). Built once;
 // the data-i18n label keeps them localized across a language change.
@@ -2105,13 +2111,13 @@ function saveJob() {
   job.id = "job-" + action + "-" + tgt;
   helper("schedule-set", job).then(function (r) {
     $("#job-status").textContent = (r && r.ok) ? I18N.t("saved") : errMsg(r);
-    loadSchedule();
+    refreshJobs();
   });
 }
 function delJob(id) {
   modalConfirmAction(I18N.t("confirm_delete", { name: id }), "", function () { return helper("schedule-delete", { id: id }); }).then(function (r) {
     if (r === null) return;
-    if (!r || !r.ok) modalAlert(errMsg(r)); loadSchedule();
+    if (!r || !r.ok) modalAlert(errMsg(r)); refreshJobs();
   });
 }
 
