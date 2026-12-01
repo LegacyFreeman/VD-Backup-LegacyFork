@@ -78,7 +78,7 @@ staging_root() {
 }
 # Whether this backup keeps NO local copy (its data lives only at the destination). The user's
 # .local_copy toggle governs it: true keeps a local copy always; otherwise a backup is remote-only on
-# destinations that can be listed and restored on their own - Telegram (the channel is the index), an
+# destinations that can be listed and restored on their own, Telegram (the channel is the index), an
 # rclone remote (listed/pulled/deleted via rclone-list/-pull/-delete) and a non-default local dir (the
 # dir is the store). gdrive has rclone-style remote ops (gdrive-list/-pull/-delete) but they are NOT
 # yet verified on-device, so gdrive deliberately stays keep-local (absent from the case) until proven;
@@ -205,7 +205,7 @@ netpolicy_restore() {   # <pkg> <user> <policy-int>
   _nuid="$(stat -c %u "/data/user/$_u/$_p" 2>/dev/null)"; case "$_nuid" in ''|*[!0-9]*) audit "netpolicy no uid $_p"; return 0 ;; esac
   # Preferred: apply the policy through NetworkPolicyManager (setUidPolicy), which applies it
   # live and persists it itself. Editing netpolicy.xml behind the running service is unreliable
-  # - NPMS rewrites that file, so the offline edit never took even after a reboot.
+  #, NPMS rewrites that file, so the offline edit never took even after a reboot.
   # The XML path below stays as a fallback for ROMs where the framework call is unavailable.
   if [ -f "$MODDIR/etc/vdbackup_helper.dex" ]; then
     _hr="$(LD_LIBRARY_PATH= app_process -Djava.class.path="$MODDIR/etc/vdbackup_helper.dex" \
@@ -297,7 +297,7 @@ _release_wakelock() { echo "vdbackup_$OPID" > /sys/power/wake_unlock 2>/dev/null
 # even during preparing (before the per-op DEST trap in do_backup arms), leaves no scratch.
 # optionally bring back an app that freeze() quiesced for a consistent snapshot (it was running
 # when the op started). Best-effort launcher nudge, only when the user turned on "relaunch after
-# backup". Runs from cleanup(), which a batch skips per item (the parent cleans up) - so batch runs
+# backup". Runs from cleanup(), which a batch skips per item (the parent cleans up), so batch runs
 # do not flip each app to the foreground; it is the single manual/one-app op that gets its app back.
 relaunch_thawed() {
   [ -n "${_THAW:-}" ] || return 0
@@ -402,7 +402,7 @@ net_transport() {
 # violation it finishes the op with ERR_NET_POLICY and returns 1 (caller: || return).
 net_guard() {
   _pol="$(cfg .network_policy)"
-  # "off": the user disabled network transfers entirely - block every cloud op regardless of
+  # "off": the user disabled network transfers entirely, block every cloud op regardless of
   # the active transport. wifi/mobile gate by transport; anything else = unrestricted.
   case "$_pol" in
     off) audit "network policy OFF: cloud transfer blocked $PKG"; finish false ERR_NET_POLICY; return 1 ;;
@@ -432,19 +432,19 @@ freeze() {
   # Never kill the ACTIVE VPN: killing the process that owns a live tun tears down the device's
   # routing and can wedge networking for the rest of the batch. Only when a tun/ppp link is
   # actually UP (a VPN is routing) do we check whether THIS app is a VpnService; if so, back up
-  # its (static) data live instead - no kill, no teardown. The `ip` check is cheap and local, so
+  # its (static) data live instead, no kill, no teardown. The `ip` check is cheap and local, so
   # the dumpsys only runs in the rare case a VPN is up.
   if ip -o link show 2>/dev/null | grep -E ': (tun|ppp)[0-9]' | grep -q 'UP'; then
     if fw dumpsys package "$1" 2>/dev/null | grep -q 'permission android.permission.BIND_VPN_SERVICE'; then
       audit "quiesce: not killing active-VPN app $1 (tun up), backing up live"; return 0
     fi
   fi
-  # Quiesce by SIGKILLing the app's own processes directly - a kernel syscall, NOT
+  # Quiesce by SIGKILLing the app's own processes directly, a kernel syscall, NOT
   # `am force-stop`. Every `am`/`cmd activity force-stop` is an ActivityManager binder
   # transaction, and ~100-120 of them in a bulk backup exhaust the binder/transaction buffer
   # ("Failure calling service activity: Failed transaction (2147483646)"), which failed the
   # rest of the batch and left the run hung. Limiting force-stop to running apps
-  # only still moves the wall to ~120 - the AMS call itself is the problem. kill makes
+  # only still moves the wall to ~120, the AMS call itself is the problem. kill makes
   # ZERO AMS calls, so it scales to any number of apps. Kill every process of the app's uid
   # (the main process AND its :sub-processes, which a `pidof` comm match alone would miss).
   # Only for an app uid: a system app can share uid 1000 with system_server, and killing that
@@ -500,31 +500,58 @@ verify_install_source() {
     [ "$_inst" = "$_vw" ] || audit "install-source WARN $PKG: installer=${_inst:-none} expected=$_vw (spoof did not stick)"
   fi
 }
-# Deep install-source spoof (OPT-IN, explicit per-op): pm cannot set
-# initiatingPackageName / packageSource (only installerPackageName via -i), so a
-# fully Play-looking source needs editing /data/system/packages.xml. Mirrors the
-# ssaid-edit safety pattern: decode (ABX) -> edit ONLY the target package's opening
-# tag -> re-encode -> round-trip validate (same package count + values applied) ->
-# byte-exact backup (never auto-removed) -> atomic swap preserving owner/mode/context.
-# Applies after the next reboot (PM caches packages.xml). Any failure leaves the live
-# file untouched. Returns 0 only when the live file was actually swapped.
-deep_spoof_installer() {   # <pkg> <installer-pkg>
-  _p="$1"; _ip="$2"; _f=/data/system/packages.xml
-  [ -f "$_f" ] || { audit "deep-spoof no packages.xml $_p"; return 1; }
-  _dse() {  # <in-xml> <out-xml>: require the target package, spoof its install source
+# Set or clear an app's install source in /data/system/packages.xml for an app that is
+# ALREADY installed (no reinstall, and pm set-installer is refused for uid 0). Reuses
+# the ssaid/netpolicy xml_edit safety: decode (ABX) -> edit ONLY the target package's
+# opening tag -> re-encode -> round-trip validate -> byte-exact backup (never
+# auto-removed) -> atomic swap preserving owner/mode/context. Applies after the next
+# reboot (PM caches packages.xml). Any failure leaves the live file untouched. Returns
+# 0 only when the live file was actually swapped.
+#   clear: look like a genuine system app. Preinstalled apps carry no installer,
+#          installInitiator, installOriginator or installerUid, only packageSource="0";
+#          a store installer on a system-mounted app is a stealth tell, so a system app
+#          is cleared to match the real ones.
+#   store: look store-installed: installer and installInitiator set to the store package,
+#          packageSource="0". Strips any prior values first, so it works whether or not
+#          the attributes were already present.
+# Audits the old source and the new one and records the backup path for rollback.
+install_source_set() {   # <pkg> <clear|store> [installer-pkg]
+  _p="$1"; _ism="$2"; _iip="${3:-com.android.vending}"; _f=/data/system/packages.xml
+  [ -f "$_f" ] || { audit "install-source no packages.xml $_p"; return 1; }
+  _isold=""
+  _ise() {  # <in-xml> <out-xml>: capture the old source, then set or clear it
     grep -q "<package name=\"$_p\" " "$1" || return 1
-    sed "/<package name=\"$_p\" /{s/ installInitiator=\"[^\"]*\"/ installInitiator=\"$_ip\"/; s/ packageSource=\"[^\"]*\"/ packageSource=\"0\"/;}" "$1" > "$2" 2>/dev/null
+    _isold="$(grep -oE "<package name=\"$_p\"[^>]*" "$1" | head -1 | grep -oE '(installer|installInitiator|installOriginator)="[^"]*"' | tr '\n' ' ')"
+    # strip the source attributes, then insert the wanted ones fresh after the package
+    # name, so the edit is correct whether or not the attribute was already present
+    # (an absent packageSource must still become "0", not stay missing).
+    if [ "$_ism" = clear ]; then
+      sed "/<package name=\"$_p\" /{s/ installer=\"[^\"]*\"//; s/ installInitiator=\"[^\"]*\"//; s/ installOriginator=\"[^\"]*\"//; s/ installerUid=\"[^\"]*\"//; s/ packageSource=\"[^\"]*\"//; s/<package name=\"$_p\" /<package name=\"$_p\" packageSource=\"0\" /;}" "$1" > "$2" 2>/dev/null
+    else
+      sed "/<package name=\"$_p\" /{s/ installer=\"[^\"]*\"//; s/ installInitiator=\"[^\"]*\"//; s/ packageSource=\"[^\"]*\"//; s/<package name=\"$_p\" /<package name=\"$_p\" installer=\"$_iip\" installInitiator=\"$_iip\" packageSource=\"0\" /;}" "$1" > "$2" 2>/dev/null
+    fi
   }
-  _dsv() {  # <chk-xml>: the spoof must survive the ABX round trip
-    grep "<package name=\"$_p\" " "$1" | grep -q "installInitiator=\"$_ip\"" \
-      && grep "<package name=\"$_p\" " "$1" | grep -q 'packageSource="0"'
+  _isv() {  # <chk-xml>: the edit must survive the ABX round trip
+    if [ "$_ism" = clear ]; then
+      ! grep "<package name=\"$_p\" " "$1" | grep -qE '(installer|installInitiator|installOriginator|installerUid)="'
+    else
+      grep "<package name=\"$_p\" " "$1" | grep -q "installer=\"$_iip\"" \
+        && grep "<package name=\"$_p\" " "$1" | grep -q "installInitiator=\"$_iip\""
+    fi
   }
-  if xml_edit "$_f" _dse '<package name=' _dsv "$STATE/pkgxml_backups"; then
-    printf '{"ts":"%s","op":"deep-spoof","opid":"%s","detail":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$OPID" \
-      "$(jstr "$_p installInitiator=$_ip packageSource=0 backup=$XMLEDIT_BAK (applies after reboot)")" >> "$LOGS/audit.jsonl"
+  if xml_edit "$_f" _ise '<package name=' _isv "$STATE/pkgxml_backups"; then
+    _isnew="$([ "$_ism" = clear ] && echo 'cleared (system-like)' || echo "installer=$_iip installInitiator=$_iip")"
+    printf '{"ts":"%s","op":"install-source","opid":"%s","detail":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${OPID:-cli}" \
+      "$(jstr "$_p mode=$_ism old=[${_isold:-none}] new=$_isnew backup=$XMLEDIT_BAK (applies after reboot)")" >> "$LOGS/audit.jsonl"
     return 0
   fi
-  audit "deep-spoof failed, live untouched $_p"; return 1
+  audit "install-source $_ism failed, live untouched $_p"; return 1
+}
+# Restore path: make a restored app look store-installed. Thin wrapper over
+# install_source_set store, which now also sets installerPackageName, so there is no
+# residue when the installer applied at install time differs from the spoof target.
+deep_spoof_installer() {   # <pkg> <installer-pkg>
+  install_source_set "$1" store "$2"
 }
 # the APK install verifier can hang or prompt on pm install-commit; disable it for
 # the restore and put the previous value back afterwards (both upstreams do this).
@@ -564,7 +591,7 @@ verifier_restore() {
 # unreadable by the app. Returns 1 if the dir never appears, so callers can tell.
 wait_datadir() { _w=0; while [ "$_w" -lt 75 ]; do [ -d "$1" ] && return 0; exec_ns sleep 0.2 2>/dev/null; _w=$((_w+1)); done; return 1; }
 # install_ok <op>: after a restore's APK-install step, the package must actually be installed for
-# $U - otherwise we would chown/restore data into a package that is not there. Fail ERR_INSTALL
+# $U, otherwise we would chown/restore data into a package that is not there. Fail ERR_INSTALL
 # instead (restore() already does this inline; snapshot/mirror/import did not).
 install_ok() {
   fw pm path --user "$U" "$PKG" >/dev/null 2>&1 && return 0
@@ -712,7 +739,7 @@ crypto_available() {
   { [ -x "$AGE" ] || command -v age >/dev/null 2>&1; } || return 1
   "$SCRIPT" -qec true /dev/null >/dev/null 2>&1   # script present AND a pty can be allocated
 }
-# stored default passphrase for a backup - the app's own if set, else the global one; empty if
+# stored default passphrase for a backup, the app's own if set, else the global one; empty if
 # neither. Root-only under SECRETS/creds (0600, CE), set write-only from the UI and never read back.
 default_pass() {
   [ -f "$SECRETS/creds/pass.app.$1" ] && { cat "$SECRETS/creds/pass.app.$1"; return; }
@@ -723,14 +750,14 @@ default_pass() {
 # An encrypted backup must not leak metadata (permissions, app label, icon, sizes, SELinux context,
 # the file listing) to an attacker who only has the backup FILES (a synced copy, a removed SD card).
 # But two HARD rules constrain the fix: the WebUI must list FAST without the passphrase, AND a backup
-# must stay PORTABLE (restore + list on any other device / PC with just the passphrase - nothing tied
+# must stay PORTABLE (restore + list on any other device / PC with just the passphrase, nothing tied
 # to this device). Those pull apart, so besides the passphrase-encrypted data + full manifest, an
 # encrypted backup carries a tiny LISTING stub (package/label/icon/version/date/mode/types) in TWO
 # encrypted copies:
 #   - stub.dev.age  : encrypted to a DEVICE age keypair (public encrypts, private stays local in CE).
 #                     THIS device lists fast with the local private key, no passphrase. Not portable
-#                     (only this device's key opens it) - a convenience, never the source of truth.
-#   - stub.pass.age : encrypted to the PASSPHRASE (age scrypt), like the data. PORTABLE - any other
+#                     (only this device's key opens it), a convenience, never the source of truth.
+#   - stub.pass.age : encrypted to the PASSPHRASE (age scrypt), like the data. PORTABLE, any other
 #                     device/PC lists it after one session unlock (enter the passphrase once). This is
 #                     what keeps a moved backup identifiable. age forbids mixing scrypt + keypair in
 #                     one file, hence two tiny copies.
@@ -974,7 +1001,7 @@ safe_local_dest() {  # <path>; 0 = allowed, 1 = refuse
   esac
 }
 # free bytes available on the filesystem that holds <path> (0 when it cannot be read).
-# df -kP (available KiB, field 4) is the primary source - it matches the WebUI overview
+# df -kP (available KiB, field 4) is the primary source, it matches the WebUI overview
 # (helper.sh) and reads the real data partition. toybox `stat -f` (f_bavail*f_frsize)
 # under-reports badly on f2fs internal storage (reserved segments excluded,
 # collapses under sustained write/GC load), tripping the space guards at a random app with a
@@ -985,7 +1012,7 @@ fs_free() {
   set -- $_df
   case "${4:-}" in *[0-9]*) nmul "$4"; return ;; esac
   # df could not read it: toybox `stat -f` under-reports free space on f2fs
-  # internal storage, so it is NOT a safe fallback - report 0
+  # internal storage, so it is NOT a safe fallback, report 0
   # (unknown) and let the guards fail open instead of aborting on a bogus value.
   echo 0
 }
@@ -1169,7 +1196,7 @@ do_snapshot() {
   # integrity check of the repo (structure + a sample of the data), unless turned off
   VERIFY="$(jget "$ARGS" '.verify')"; { [ -z "$VERIFY" ] || [ "$VERIFY" = null ]; } && VERIFY="$(cfg .verify)"
   # restic rc 3 = incomplete snapshot: a valid snapshot WAS created, some files just could not be read
-  # (the pre-filter above drops MISSING paths; this covers UNREADABLE ones too - a locked/denied subfile).
+  # (the pre-filter above drops MISSING paths; this covers UNREADABLE ones too, a locked/denied subfile).
   # Data read is saved + restorable, so rc 3 is success-with-warning, not ERR_RESTIC (which would wrongly
   # tell the user nothing was backed up).
   if { [ $rc -eq 0 ] || [ $rc -eq 3 ]; } && [ "$VERIFY" != false ]; then
@@ -1364,7 +1391,7 @@ backup() {
   fi
 
   TS="$(date -u +%Y%m%dT%H%M%SZ)"
-  # Build root: a remote-only backup (no local copy kept - see remote_only) is assembled in a
+  # Build root: a remote-only backup (no local copy kept, see remote_only) is assembled in a
   # root-only staging dir and cleaned on exit (stealth); otherwise it builds in BACKUPS, where it
   # lives and is listed.
   if remote_only; then
@@ -1374,7 +1401,7 @@ backup() {
   fi
   mkdir -p "$DEST"
   # a failed/cancelled backup left a partial DEST (and dump scratch) piling up under
-  # /data - keep-local had no cleanup, remote_only cleaned only its staging. One EXIT trap drops
+  # /data, keep-local had no cleanup, remote_only cleaned only its staging. One EXIT trap drops
   # both and still runs cleanup (a batch subshell leaves cleanup to the parent); cleared on success.
   BK_FAIL="$DEST"
   trap 'rm -rf "$BK_FAIL" "$STATE/staging/dump.$OPID" 2>/dev/null; [ "${IN_BATCH:-0}" = 1 ] || cleanup' EXIT
@@ -1538,7 +1565,7 @@ backup() {
     _npau="$(stat -c %u "/data/user/$U/$PKG" 2>/dev/null)"; case "$_npau" in ''|*[!0-9]*) _npau="" ;; esac
     # Framework-first capture: read the LIVE policy via getUidPolicy. The running NPMS keeps the
     # policy in memory and can lag netpolicy.xml, so a UID with an active REJECT_ALL may have no
-    # <uid-policy> entry on disk yet - the file capture then records nothing and the restore has
+    # <uid-policy> entry on disk yet, the file capture then records nothing and the restore has
     # nothing to apply (policy active in memory but absent from the file on disk).
     if [ -n "$_npau" ] && [ -f "$MODDIR/etc/vdbackup_helper.dex" ]; then
       _ngr="$(LD_LIBRARY_PATH= app_process -Djava.class.path="$MODDIR/etc/vdbackup_helper.dex" \
@@ -1630,7 +1657,7 @@ backup() {
   # app label/icon, file sizes, SELinux context, the item list) to whoever only holds the files.
   # Keep the full manifest, but encrypted: move it into manifest.full.age (passphrase), leave a
   # NON-SENSITIVE marker in manifest.json so every "a finished backup lives here" loop still finds
-  # it, and drop a tiny LISTING stub in two forms - device-key (fast local listing, no passphrase)
+  # it, and drop a tiny LISTING stub in two forms, device-key (fast local listing, no passphrase)
   # and passphrase (portable: a moved backup stays identifiable with the passphrase). The package
   # name is the dir name either way (the one accepted residual); every other field is encrypted.
   # Gated on use_data_age only: an APK-only encrypted backup has plaintext data, so hiding its
@@ -1651,7 +1678,7 @@ backup() {
   # destination-authoritative: an APP backup lives at the dest only, so drop the internal copy.
   # local: list/restore/delete/info are dest-aware
   # via backup_roots. telegram: the channel is the index (list-remote), restore pulls by message-id,
-  # delete removes the message - so the internal copy is pure duplication (and double-lists). rclone
+  # delete removes the message, so the internal copy is pure duplication (and double-lists). rclone
   # and gdrive have no remote list/pull yet, so remote_only() excludes them (they keep the internal
   # copy). Done HERE, not in transfer_full: path/special backups share transfer_full but their
   # list/restore are internal-only.
@@ -2038,8 +2065,8 @@ restore() {
   # after the next reboot (the settings provider caches it). Edit is validated by a
   # decode round-trip before the live file is overwritten; any failure leaves it untouched.
   SS="$("$JQ" -r '.permissions.ssaid // empty' "$M" 2>/dev/null)"
-  # A single restore passes .ssaid=true (whole op); a batch restore passes .ssaid_pkgs - the apps
-  # the user ticked for SSAID - so the device ID is applied per-app, not broadly.
+  # A single restore passes .ssaid=true (whole op); a batch restore passes .ssaid_pkgs, the apps
+  # the user ticked for SSAID, so the device ID is applied per-app, not broadly.
   _want_ssaid=false
   [ "$(jget "$ARGS" '.ssaid')" = true ] && _want_ssaid=true
   [ "$_want_ssaid" = true ] || { jget "$ARGS" '.ssaid_pkgs[]?' 2>/dev/null | grep -qxF "$PKG" && _want_ssaid=true; }
@@ -2443,7 +2470,7 @@ do_special_backup() {
   sha256sum "$DEST/manifest.json" | cut -d' ' -f1 > "$DEST/manifest.json.sha256"
   media_own -R "$DEST"
   [ -s "$DEST/manifest.json" ] || { finish false ERR_BACKUP_INCOMPLETE; return; }
-  # seal the metadata when encrypted, like the Full app backup - the list shows the categories
+  # seal the metadata when encrypted, like the Full app backup, the list shows the categories
   # from the device-key stub; an attacker with the files reads neither manifest nor stub.
   if use_special_age; then
     seal_meta "$DEST" '{format_version, created_at, encrypted:true, kind, categories:(.categories // [])}' || { finish false ERR_META_ENC; return; }
@@ -2727,7 +2754,7 @@ do_path_restore() {
 }
 
 # Back up a selection of the /data/adb tree (total, or chosen sub-paths). Unlike do_path_backup
-# this relies on tar's PER-FILE SELinux/xattr/owner preservation (TARC) - a single blanket
+# this relies on tar's PER-FILE SELinux/xattr/owner preservation (TARC), a single blanket
 # chcon -R on restore would flatten the heterogeneous contexts across modules and break root,
 # so no root_context is stored; the contexts live inside the archive. A verbose file index is
 # kept (also the completeness check) so a restore can be selective. Self-reference: the module's
@@ -2805,7 +2832,7 @@ do_adb_backup() {
   use_data_age && cp "$MODDIR/etc/RECOVERY.md" "$DEST/RECOVERY.md" 2>/dev/null
   media_own -R "$DEST"; rm -f "$_lst" "$_exl" "$_trc"
   [ -s "$DEST/manifest.json" ] || { finish false ERR_BACKUP_INCOMPLETE; return; }
-  # seal the metadata AND the file index - the listing of every /data/adb path (modules, configs)
+  # seal the metadata AND the file index, the listing of every /data/adb path (modules, configs)
   # is the biggest leak; it must not sit in clear beside an encrypted archive.
   if use_data_age; then
     seal_index "$DEST" index.txt.gz || { finish false ERR_META_ENC; return; }
@@ -2818,7 +2845,7 @@ do_adb_backup() {
   finish true ERR_NONE
 }
 
-# Restore files from an /data/adb backup - total, or only chosen sub-paths. Extracts OVER the
+# Restore files from an /data/adb backup, total, or only chosen sub-paths. Extracts OVER the
 # live tree: it NEVER wipes /data/adb (a blanket rm would delete the running root environment),
 # relying on tar's per-file SELinux/xattr/owner restoration (TARX) instead of a blanket chcon.
 # The user picks total or a subset; we confirm + audit, never silently overwrite.
@@ -2882,8 +2909,8 @@ do_adb_restore() {
 # single-app backup()/restore() unchanged; finish() records the per-app result (IN_BATCH)
 # instead of ending the op, and progx reports the app position (n of N).
 #
-# Each item runs in a WATCHDOG'd background subshell so one app that hangs - a VPN whose kill
-# wedges the networking stack, a stuck mount, an unkillable archive - can never freeze the whole
+# Each item runs in a WATCHDOG'd background subshell so one app that hangs, a VPN whose kill
+# wedges the networking stack, a stuck mount, an unkillable archive, can never freeze the whole
 # batch (separate from the disk-full cause). Past the per-app budget the subshell AND its
 # whole process tree (tar/zstd/...) are killed and the app is recorded ERR_TIMEOUT, then the
 # batch moves on. Budget via config .batch_app_timeout (default 1800s, generous for a big app);
@@ -2910,7 +2937,7 @@ _run_item() {   # <fn> <rcf> <label>: run fn (backup|restore) in a background su
 # Thermal governor: between batch items, cool the device down if the SoC is near its own
 # critical trip, so a long unattended run cannot cook it (scheduled ops have a pre-flight gate,
 # but nothing adapted mid-run and interactive runs had no thermal awareness at all). Reads only
-# sysfs - no binder. Echoes "" (fine) | warm (>=90% of a zone's critical trip) | hot (>=100%);
+# sysfs, no binder. Echoes "" (fine) | warm (>=90% of a zone's critical trip) | hot (>=100%);
 # per-zone fallback critical = 85C, same zone-walk as the scheduler's sched_too_hot.
 thermal_level() {
   _tl_worst=0
@@ -2935,7 +2962,7 @@ thermal_level() {
   if [ "$_tl_worst" -ge 100 ]; then echo hot
   elif [ "$_tl_worst" -ge 90 ]; then echo warm; fi
 }
-# Pace the batch by temperature: a short breather when warm, pause-until-cool when hot - capped
+# Pace the batch by temperature: a short breather when warm, pause-until-cool when hot, capped
 # at ~10min so a device that never cools (charging, hot ambient) still finishes. The pause emits
 # a `cooling` progress so the UI shows an intentional wait, never a frozen bar (would look like
 # a hang). Toggle cfg .thermal_throttle (default on); off/false/0 disables.
@@ -2977,7 +3004,7 @@ _read_rc() {
 }
 batch_finish() {  # <ok_count> <total> <fail_count> <fails_json> <free_bytes> <failed_json>
   # `fails` names WHY apps failed (a {code:count} tally) so a partial result is never a blind
-  # "something went wrong" - e.g. {"ERR_NO_SPACE":24} says the destination filled.
+  # "something went wrong", e.g. {"ERR_NO_SPACE":24} says the destination filled.
   # `failed` names WHICH apps failed ([{pkg,code}]) so the UI can list them by name.
   # `free` is the bytes left on the backups filesystem, so the UI can say how much space remains.
   printf '{"opid":"%s","percent":100,"phase":"finished","done":true,"ok":%s,"code":"%s","n":%s,"of":%s,"skipped":%s,"fails":%s,"failed":%s,"free":%s}\n' \
@@ -3237,6 +3264,14 @@ do_gdrive_pull() {   # download a gdrive remote-only backup (its Drive folder) i
   prog 97 done "$PKG"; audit "gdrive-pull done $PKG -> $_ddir"
   finish true ERR_NONE
 }
+# Set or clear an app's install source (packages.xml). Standalone, applies after reboot.
+do_install_source() {
+  _isp="$(jget "$ARGS" '.package')"
+  _ismd="$(jget "$ARGS" '.mode')"; case "$_ismd" in clear|store) ;; *) _ismd=clear ;; esac
+  _isin="$(jget "$ARGS" '.installer')"; { [ -z "$_isin" ] || [ "$_isin" = null ]; } && _isin=com.android.vending
+  valid_pkg "$_isp" || { finish false ERR_BAD_PKG; return; }
+  if install_source_set "$_isp" "$_ismd" "$_isin"; then finish true ERR_NONE; else finish false ERR_INSTALL_SOURCE; fi
+}
 case "$VERB" in backup|backup-batch|restore|restore-batch|import|special-backup|special-restore|cloud-fetch|path-backup|path-restore|config-export|config-import|telegram-pull|rclone-pull|gdrive-pull) prog 2 preparing "" ;; esac
 case "$VERB" in
   backup)          backup ;;
@@ -3256,5 +3291,6 @@ case "$VERB" in
   telegram-pull)   do_telegram_pull ;;
   rclone-pull)     do_rclone_pull ;;
   gdrive-pull)     do_gdrive_pull ;;
+  install-source)  do_install_source ;;
   *)               finish false ERR_UNKNOWN_VERB ;;
 esac

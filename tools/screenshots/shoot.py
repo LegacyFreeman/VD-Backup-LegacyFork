@@ -166,11 +166,11 @@ def build_fixtures(version):
         "companion-status": {"installed": False},
         "cloud-status": {"needed": False},
         "log-read": {"entries": [
-            {"op": "backup", "ts": ts(7, 3, 0), "detail": "all apps - full - 142 apps"},
+            {"op": "backup", "ts": ts(7, 3, 0), "detail": "all apps, full, 142 apps"},
             {"op": "scheduler-run", "ts": ts(7, 3, 0), "detail": "job-backup-all"},
             {"op": "restore", "ts": ts(6, 21, 14), "detail": "org.mozilla.firefox"},
             {"op": "prune", "ts": ts(6, 3, 2), "detail": "kept last 7"},
-            {"op": "import", "ts": ts(5, 12, 8), "detail": "Neo Backup - 3 apps"},
+            {"op": "import", "ts": ts(5, 12, 8), "detail": "Neo Backup, 3 apps"},
             {"op": "delete-backup", "ts": ts(4, 18, 40), "detail": "org.fdroid.fdroid"},
         ]},
     }

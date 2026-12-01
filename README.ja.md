@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/ja/home-dark.png) | ![Apps](docs/screenshots/ja/apps-dark.png) | ![Schedule](docs/screenshots/ja/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **保存先** | **設定** | **アクティビティログ** |
 | ![Destinations](docs/screenshots/ja/destinations-dark.png) | ![Settings](docs/screenshots/ja/settings-dark.png) | ![Activity log](docs/screenshots/ja/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ Android-DataBackup のバックアップをインポートして移行するこ�
 - **アプリ:** APK (base + splits)、アプリデータ (`/data/data`)、デバイス保護データ
   (`/data/user_de`)、外部データ (`Android/data`)、OBB、メディア。
 - **システム/特殊データ:** 権限、AppOps、(オプトインで) SSAID など、root が許す範囲で。
-- **バックアップモード:** **Full** (ポータブルな `tar.zst`)、**Snapshot** (`restic` による増分 +
-  バージョン管理)、**Mirror** (`rclone`/`rsync` による 1:1 同期)。
+- **バックアップモード:** **フル** (ポータブルな `tar.zst`)、**スナップショット** (`restic` による増分 +
+  バージョン管理)、**ミラー** (`rclone`/`rsync` による 1:1 同期)。
 - **忠実な保持:** SELinux コンテキスト、uid/gid、モード、xattr、ケーパビリティ。
 - **圧縮:** none / lz4 / zstd / gzip (gzip =「互換モード」、どこでも開ける)。
 - **暗号化:** オプションでポータブル (`age` + パスフレーズ、または AES-256 zip), デバイスの
@@ -98,7 +98,7 @@ Android-DataBackup のバックアップをインポートして移行するこ�
 - **システムファイル (`/data/adb`):** root 環境そのもの（モジュール、そのデータや設定）を
   バックアップします。すべて、またはファイルツリーから選んだサブツリーを対象にでき、各ファイルは
   元の所有者と SELinux コンテキストで復元されるので root は動き続けます。上級者向け。選んだものだけ。
-- **スケジュール + 自動化:** 単一のアプリ, 集合, またはすべてのアプリを対象とする **バックアップまたは復元**
+- **スケジュール + 自動化:** 単一のアプリ, 集合, またはすべてのアプリを、1 人以上の Android ユーザー (仕事用プロファイルを含む) にわたって対象とする **バックアップまたは復元**
   の定期ジョブ (keep-N 方式で古い世代を刈り込み) に加え、インストール/更新時のオプトインの自動バックアップと
   除外アプリ一覧。
 - **インストール元:** 復元したアプリは、デフォルトでインストール元として Play ストアを報告します

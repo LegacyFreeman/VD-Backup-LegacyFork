@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/vi/home-dark.png) | ![Apps](docs/screenshots/vi/apps-dark.png) | ![Schedule](docs/screenshots/vi/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Đích** | **Cài đặt** | **Nhật ký hoạt động** |
 | ![Destinations](docs/screenshots/vi/destinations-dark.png) | ![Settings](docs/screenshots/vi/settings-dark.png) | ![Activity log](docs/screenshots/vi/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ các bản sao lưu Neo-Backup và Android-DataBackup hiện có để bạn chu
 - **Ứng dụng:** APK (base + splits), dữ liệu ứng dụng (`/data/data`), dữ liệu được thiết bị bảo vệ
   (`/data/user_de`), dữ liệu bên ngoài (`Android/data`), OBB, phương tiện.
 - **Dữ liệu hệ thống/đặc biệt:** quyền, AppOps và (tùy chọn bật) SSAID, trong phạm vi root cho phép.
-- **Chế độ sao lưu:** **Full** (`tar.zst` khả chuyển), **Snapshot** (tăng dần +
-  có phiên bản, qua `restic`) và **Mirror** (đồng bộ 1:1, qua `rclone`/`rsync`).
+- **Chế độ sao lưu:** **Đầy đủ** (`tar.zst` khả chuyển), **Ảnh chụp** (tăng dần +
+  có phiên bản, qua `restic`) và **Phản chiếu** (đồng bộ 1:1, qua `rclone`/`rsync`).
 - **Bảo toàn trung thực:** ngữ cảnh SELinux, uid/gid, chế độ, xattr và capabilities.
 - **Nén:** none / lz4 / zstd / gzip (gzip = "chế độ tương thích", mở được ở mọi nơi).
 - **Mã hóa:** tùy chọn và khả chuyển (`age` + cụm mật khẩu, hoặc zip AES-256), không bao giờ
@@ -99,7 +99,7 @@ các bản sao lưu Neo-Backup và Android-DataBackup hiện có để bạn chu
   chủ sở hữu và ngữ cảnh SELinux ban đầu của nó để root vẫn hoạt động. Nâng cao, chỉ những gì bạn
   chọn.
 - **Lập lịch + tự động hóa:** các tác vụ **sao lưu hoặc khôi phục** định kỳ nhắm tới một ứng
-  dụng, một tập hợp, hoặc tất cả ứng dụng, với việc tỉa bớt theo kiểu keep-N, cùng với tự động
+  dụng, một tập hợp, hoặc tất cả ứng dụng, cho một hoặc nhiều người dùng Android (bao gồm cả một hồ sơ công việc), với việc tỉa bớt theo kiểu keep-N, cùng với tự động
   sao lưu opt-in khi cài đặt/cập nhật và một danh sách ứng dụng loại trừ.
 - **Nguồn cài đặt:** các ứng dụng đã khôi phục báo cáo Play Store là nguồn cài đặt của chúng
   theo mặc định (có thể bật/tắt), một tùy chọn opt-in nâng cao còn giả mạo cả gói khởi tạo và nguồn.

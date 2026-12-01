@@ -1,3 +1,27 @@
+<!--
+  ======================================================================
+   VD BACKUP  ::  root backup & restore, no grant prompt
+   Full app/data backup & restore as root: KernelSU/APatch/Magisk WebUI.
+
+   Copyright (C) 2026  VD171
+   SPDX-License-Identifier: AGPL-3.0-or-later
+
+   Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+   modified version, even as a service, and you MUST offer its source.
+
+   Site           : https://vd171.ru
+   Site           : https://vd.priv8.ru
+   Source         : https://github.com/VD171/VD-Backup
+   GitHub         : @VD171 https://github.com/VD171
+   XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
+   XDA thread     : https://xdaforums.com/t/VD-Backup.4807267/
+   Telegram       : @VD_Priv8 https://t.me/VD_Priv8
+   Channel        : @Priv8_VD https://t.me/Priv8_VD
+   Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
+   E-mail         : vd.priv8@pm.me
+  ======================================================================
+-->
+
 > **Languages:** [English](../ARCHITECTURE.md) · [العربية](../ar/ARCHITECTURE.md) · [Čeština](../cs/ARCHITECTURE.md) · [Deutsch](../de/ARCHITECTURE.md) · [Español](../es/ARCHITECTURE.md) · [فارسی](../fa/ARCHITECTURE.md) · Français · [हिन्दी](../hi/ARCHITECTURE.md) · [Bahasa Indonesia](../id/ARCHITECTURE.md) · [Italiano](../it/ARCHITECTURE.md) · [日本語](../ja/ARCHITECTURE.md) · [한국어](../ko/ARCHITECTURE.md) · [Nederlands](../nl/ARCHITECTURE.md) · [Polski](../pl/ARCHITECTURE.md) · [Português](../pt/ARCHITECTURE.md) · [Русский](../ru/ARCHITECTURE.md) · [Svenska](../sv/ARCHITECTURE.md) · [ไทย](../th/ARCHITECTURE.md) · [Türkçe](../tr/ARCHITECTURE.md) · [Українська](../uk/ARCHITECTURE.md) · [Tiếng Việt](../vi/ARCHITECTURE.md) · [中文](../zh/ARCHITECTURE.md)
 
 ---
@@ -77,7 +101,7 @@ sont pas couvertes. À partir de la première version publique, la promesse ci-d
   est chiffré avec la phrase de passe dans `manifest.full.age`, donc une sauvegarde ne laisse fuir aucune
   métadonnée (permissions, nom de l'app, tailles, liste des fichiers) vers quiconque ne détient que les
   fichiers ; `manifest.json` reste un petit marqueur non sensible pour que tout chemin du type "une sauvegarde
-  se trouve ici" continue de fonctionner. Un minuscule stub de listage est conservé deux fois - chiffré avec
+  se trouve ici" continue de fonctionner. Un minuscule stub de listage est conservé deux fois, chiffré avec
   une clé d'appareil (la WebUI liste vite sans la phrase de passe) et avec la phrase de passe (une sauvegarde
   déplacée vers un autre appareil y reste listable). Le répertoire garde son nom `<package>/<timestamp>`, donc
   le package est la seule chose que le chemin révèle encore ; tout le reste est scellé.

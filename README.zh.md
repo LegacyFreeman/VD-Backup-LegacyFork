@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/zh/home-dark.png) | ![Apps](docs/screenshots/zh/apps-dark.png) | ![Schedule](docs/screenshots/zh/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **目标** | **设置** | **活动日志** |
 | ![Destinations](docs/screenshots/zh/destinations-dark.png) | ![Settings](docs/screenshots/zh/settings-dark.png) | ![Activity log](docs/screenshots/zh/activitylog-dark.png) |
 
 ---
@@ -75,8 +75,8 @@ VDBackup 是一个 root **WebUI 模块**，用于备份和还原你的应用及�
 - **应用:** APK (base + splits)、应用数据 (`/data/data`)、设备保护数据
   (`/data/user_de`)、外部数据 (`Android/data`)、OBB、媒体。
 - **系统/特殊数据:** 权限、AppOps 以及 (选择加入的) SSAID，在 root 允许的范围内。
-- **备份模式:** **Full** (可移植的 `tar.zst`)、**Snapshot** (通过 `restic` 实现增量 +
-  版本化) 和 **Mirror** (通过 `rclone`/`rsync` 实现 1:1 同步)。
+- **备份模式:** **完整** (可移植的 `tar.zst`)、**快照** (通过 `restic` 实现增量 +
+  版本化) 和 **镜像** (通过 `rclone`/`rsync` 实现 1:1 同步)。
 - **忠实保留:** SELinux 上下文、uid/gid、模式、xattr 和 capabilities。
 - **压缩:** none / lz4 / zstd / gzip (gzip =「兼容模式」，随处可开)。
 - **加密:** 可选、可移植 (`age` + 口令，或 AES-256 zip), 绝不绑定到设备硬件，因此备份可在
@@ -89,7 +89,7 @@ VDBackup 是一个 root **WebUI 模块**，用于备份和还原你的应用及�
 - **选择性与批量还原:** 还原备份项目的任意子集，或多选多个备份并一次性全部还原；删除备份，并为每一次破坏性操作保留活动/审计日志。
 - **特殊备份:** 短信 (SMS/MMS/RCS)、联系人和通话记录、Wi-Fi 和蓝牙，还可选地导出一份可在 PC 上打开的可移植 JSON。
 - **系统文件 (`/data/adb`):** 备份 root 环境本身（模块、它们的数据和配置）全部，或你从文件树中挑选的一个子树，每个文件都以其原始所有者和 SELinux 上下文还原，让 root 继续工作。高级；仅限你所选择的内容。
-- **调度 + 自动化:** 针对单个应用、一组应用或所有应用的周期性**备份或恢复**任务，以 keep-N 修剪，外加选择加入的安装/更新时自动备份和一份排除应用列表。
+- **调度 + 自动化:** 针对单个应用、一组应用或所有应用、面向一个或多个 Android 用户（包括工作资料）的周期性**备份或恢复**任务，以 keep-N 修剪，外加选择加入的安装/更新时自动备份和一份排除应用列表。
 - **安装来源:** 还原的应用默认把 Play Store 报告为其安装来源 (可切换)；一个高级的选择加入项还会伪造发起方软件包和来源。
 - **系统应用挂载:** 无需触碰真实的 `/system` 分区即可把已安装的应用挂载为系统应用 (无系统修改的叠加子模块，支持 NoMount)。
 - **后台:** 备份/还原以分离方式运行，关闭 WebUI 后仍会继续，并在开始和完成时发送通知。

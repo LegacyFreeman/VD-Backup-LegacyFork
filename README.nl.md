@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/nl/home-dark.png) | ![Apps](docs/screenshots/nl/apps-dark.png) | ![Schedule](docs/screenshots/nl/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Bestemmingen** | **Instellingen** | **Activiteitenlogboek** |
 | ![Destinations](docs/screenshots/nl/destinations-dark.png) | ![Settings](docs/screenshots/nl/settings-dark.png) | ![Activity log](docs/screenshots/nl/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ bestaande back-ups van Neo-Backup en Android-DataBackup importeren zodat je kunt
 - **Apps:** APK (basis + splits), app-gegevens (`/data/data`), apparaatbeveiligde gegevens
   (`/data/user_de`), externe gegevens (`Android/data`), OBB, media.
 - **Systeem-/speciale gegevens:** machtigingen, AppOps en (optioneel) SSAID, waar root dit toelaat.
-- **Back-upmodi:** **Full** (draagbare `tar.zst`), **Snapshot** (incrementeel +
-  geversioneerd, via `restic`) en **Mirror** (1:1-synchronisatie, via `rclone`/`rsync`).
+- **Back-upmodi:** **Volledig** (draagbare `tar.zst`), **Momentopname** (incrementeel +
+  geversioneerd, via `restic`) en **Spiegel** (1:1-synchronisatie, via `rclone`/`rsync`).
 - **Getrouw behoud:** SELinux-contexten, uid/gid, modi, xattr en capabilities.
 - **Compressie:** geen / lz4 / zstd / gzip (gzip = "compatibiliteitsmodus", opent overal).
 - **Versleuteling:** optioneel en draagbaar (`age` + wachtwoordzin of AES-256-zip), nooit
@@ -97,7 +97,7 @@ bestaande back-ups van Neo-Backup en Android-DataBackup importeren zodat je kunt
   gegevens en configuraties) alles of een subboom die je kiest uit een bestandsboom, waarbij elk
   bestand wordt hersteld naar zijn oorspronkelijke eigenaar en SELinux-context zodat root blijft werken. Geavanceerd, alleen wat je kiest.
 - **Planning + automatisering:** terugkerende **back-up- of hersteltaken** gericht op een app, een set,
-  of alle apps, met keep-N-opschoning, plus optionele automatische back-up bij installatie/update en een
+  of alle apps, voor een of meer Android-gebruikers (een werkprofiel inbegrepen), met keep-N-opschoning, plus optionele automatische back-up bij installatie/update en een
   lijst met uitgesloten apps.
 - **Installatiebron:** herstelde apps melden standaard de Play Store als hun installatiebron
   (in/uit te schakelen), een geavanceerde optionele instelling vervalst ook het initiërende pakket en de bron.

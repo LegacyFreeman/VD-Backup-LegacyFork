@@ -1,3 +1,27 @@
+<!--
+  ======================================================================
+   VD BACKUP  ::  root backup & restore, no grant prompt
+   Full app/data backup & restore as root: KernelSU/APatch/Magisk WebUI.
+
+   Copyright (C) 2026  VD171
+   SPDX-License-Identifier: AGPL-3.0-or-later
+
+   Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+   modified version, even as a service, and you MUST offer its source.
+
+   Site           : https://vd171.ru
+   Site           : https://vd.priv8.ru
+   Source         : https://github.com/VD171/VD-Backup
+   GitHub         : @VD171 https://github.com/VD171
+   XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
+   XDA thread     : https://xdaforums.com/t/VD-Backup.4807267/
+   Telegram       : @VD_Priv8 https://t.me/VD_Priv8
+   Channel        : @Priv8_VD https://t.me/Priv8_VD
+   Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
+   E-mail         : vd.priv8@pm.me
+  ======================================================================
+-->
+
 > **Languages:** [English](../../module/etc/RECOVERY.md) · [العربية](../ar/RECOVERY.md) · [Čeština](../cs/RECOVERY.md) · [Deutsch](../de/RECOVERY.md) · [Español](../es/RECOVERY.md) · [فارسی](../fa/RECOVERY.md) · [Français](../fr/RECOVERY.md) · [हिन्दी](../hi/RECOVERY.md) · [Bahasa Indonesia](../id/RECOVERY.md) · [Italiano](../it/RECOVERY.md) · [日本語](../ja/RECOVERY.md) · [한국어](../ko/RECOVERY.md) · [Nederlands](../nl/RECOVERY.md) · [Polski](../pl/RECOVERY.md) · [Português](../pt/RECOVERY.md) · [Русский](../ru/RECOVERY.md) · [Svenska](../sv/RECOVERY.md) · ไทย · [Türkçe](../tr/RECOVERY.md) · [Українська](../uk/RECOVERY.md) · [Tiếng Việt](../vi/RECOVERY.md) · [中文](../zh/RECOVERY.md)
 
 ---
@@ -12,7 +36,7 @@ backup ของ VDBackup ใช้ **รูปแบบมาตรฐาน** 
 **หากข้อมูลถูกเข้ารหัส** เมทาดาทาก็จะถูกเข้ารหัสด้วย ดังนั้นจึงไม่มีส่วนใดรั่วไหลไปยังใครก็ตามที่มีเพียงไฟล์
 จากนั้นโฟลเดอร์จะมี `manifest.full.age` (manifest ฉบับเต็ม) และไฟล์ `stub.*.age` ขนาดเล็กสองไฟล์เพิ่มเข้ามาด้วย
 ในกรณีนั้น `manifest.json` เป็นเพียง marker ขนาดเล็กที่ไม่ละเอียดอ่อน รายละเอียดจริงอยู่ใน `manifest.full.age`
-ทุกอย่างที่พกพาได้ (archive ข้อมูลและ `manifest.full.age`) ถอดรหัสได้ด้วยเพียง **passphrase** ของคุณ - ดูขั้นตอนที่ 1
+ทุกอย่างที่พกพาได้ (archive ข้อมูลและ `manifest.full.age`) ถอดรหัสได้ด้วยเพียง **passphrase** ของคุณ, ดูขั้นตอนที่ 1
 ไฟล์ `stub.dev.age` / `stub.pass.age` เป็นเพียงแคชการแสดงรายการบนอุปกรณ์ของโมดูล คุณสามารถเพิกเฉยต่อมันบน PC ได้
 
 ## เครื่องมือที่คุณอาจต้องใช้
@@ -24,7 +48,7 @@ backup ของ VDBackup ใช้ **รูปแบบมาตรฐาน** 
 
 ## 1. ถอดรหัส (เฉพาะเมื่อไฟล์ลงท้ายด้วย `.age`)
 
-Passphrase (วิธีที่พกพาได้ - ใช้ได้บน PC ใดก็ได้ด้วยเพียง passphrase ของคุณ):
+Passphrase (วิธีที่พกพาได้, ใช้ได้บน PC ใดก็ได้ด้วยเพียง passphrase ของคุณ):
 
 ```
 age -d -o data.tar.zst  data.tar.zst.age      # age will prompt for the passphrase

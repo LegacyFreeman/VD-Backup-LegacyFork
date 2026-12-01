@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/pt/home-dark.png) | ![Apps](docs/screenshots/pt/apps-dark.png) | ![Schedule](docs/screenshots/pt/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Destinos** | **Configurações** | **Registro de atividade** |
 | ![Destinations](docs/screenshots/pt/destinations-dark.png) | ![Settings](docs/screenshots/pt/settings-dark.png) | ![Activity log](docs/screenshots/pt/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ importar backups existentes do Neo-Backup e do Android-DataBackup para que você
 - **Apps:** APK (base + splits), dados do app (`/data/data`), dados protegidos pelo dispositivo
   (`/data/user_de`), dados externos (`Android/data`), OBB, mídia.
 - **Dados de sistema/especiais:** permissões, AppOps e (opcional) SSAID, onde o root permite.
-- **Modos de backup:** **Full** (`tar.zst` portátil), **Snapshot** (incremental +
-  versionado, via `restic`) e **Mirror** (sincronização 1:1, via `rclone`/`rsync`).
+- **Modos de backup:** **Completo** (`tar.zst` portátil), **Snapshot** (incremental +
+  versionado, via `restic`) e **Espelho** (sincronização 1:1, via `rclone`/`rsync`).
 - **Preservação fiel:** contextos SELinux, uid/gid, modes, xattr e capabilities.
 - **Compressão:** nenhuma / lz4 / zstd / gzip (gzip = "modo de compatibilidade", abre em qualquer lugar).
 - **Criptografia:** opcional e portátil (`age` + senha, ou zip AES-256), nunca
@@ -97,7 +97,7 @@ importar backups existentes do Neo-Backup e do Android-DataBackup para que você
   e configurações) tudo isso ou uma subárvore que você escolhe de uma árvore de arquivos, com cada
   arquivo restaurado ao seu dono e contexto SELinux originais para que o root continue funcionando. Avançado, só o que você escolher.
 - **Agendamento + automação:** jobs recorrentes de **backup ou restauração** com alvo de um
-  app, um conjunto, ou todos os apps, com poda keep-N, mais auto-backup opt-in ao
+  app, um conjunto, ou todos os apps, para um ou mais usuários Android (um perfil de trabalho incluído), com poda keep-N, mais auto-backup opt-in ao
   instalar/atualizar e uma lista de apps excluídos.
 - **Fonte de instalação:** apps restaurados reportam a Play Store como sua fonte de instalação por
   padrão (alternável), um opt-in avançado também forja o pacote iniciador e a fonte.

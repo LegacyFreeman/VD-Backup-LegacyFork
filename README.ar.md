@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/ar/home-dark.png) | ![Apps](docs/screenshots/ar/apps-dark.png) | ![Schedule](docs/screenshots/ar/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **الوجهات** | **الإعدادات** | **سجل النشاط** |
 | ![Destinations](docs/screenshots/ar/destinations-dark.png) | ![Settings](docs/screenshots/ar/settings-dark.png) | ![Activity log](docs/screenshots/ar/activitylog-dark.png) |
 
 ---
@@ -98,7 +98,7 @@ Neo-Backup وAndroid-DataBackup الموجودة كي تنتقل إليها.
   شجرة فرعية تختارها من شجرة ملفات، مع استعادة كل ملف إلى مالكه الأصلي وسياق SELinux الأصلي كي
   يظل الـ root عاملا. متقدم؛ فقط ما تختاره.
 - **الجدولة + الأتمتة:** مهام **نسخ احتياطي أو استعادة** متكررة تستهدف تطبيقا واحدا أو
-  مجموعة أو كل التطبيقات، مع تقليم keep-N، إضافة إلى نسخ احتياطي تلقائي باختيار صريح عند
+  مجموعة أو كل التطبيقات، لمستخدم واحد أو أكثر من مستخدمي أندرويد (بما في ذلك ملف العمل)، مع تقليم keep-N، إضافة إلى نسخ احتياطي تلقائي باختيار صريح عند
   التثبيت/التحديث وقائمة تطبيقات مستبعَدة.
 - **مصدر التثبيت:** تُبلِّغ التطبيقات المستعادة عن متجر Play كمصدر تثبيتها افتراضيًا (قابل
   للتبديل)؛ ويزيّف خيار متقدم باختيار صريح أيضًا الحزمة المُبادِرة والمصدر.

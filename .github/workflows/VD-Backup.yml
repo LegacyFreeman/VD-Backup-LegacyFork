@@ -192,7 +192,7 @@ jobs:
                && [ -f "/tmp/bl-$(basename "$1")/manifest.json" ]; then
               cp "/tmp/bl-$(basename "$1")/manifest.json" "$1/vdlu/baseline.json"
             else
-              echo "::warning::vdlu baseline seed failed for $1 - shipping without baseline (engine will from:0)"
+              echo "::warning::vdlu baseline seed failed for $1, shipping without baseline (engine will from:0)"
             fi
           }
           # 1. universal-full: all ABIs, every binary
@@ -274,7 +274,7 @@ jobs:
           gen x86_64-full      update-x86_64.json
 
       # MMRL: the client has no 50MB install cap (confirmed against the official MMRL repo), so the
-      # feed serves the universal-lite directly - smaller footprint, cloud binaries (rclone/restic)
+      # feed serves the universal-lite directly, smaller footprint, cloud binaries (rclone/restic)
       # fetched on demand via the signed VDLU feed. The in-app update.json stays on the full zip.
       - name: Fill update-mmrl.json (universal-lite channel)
         env:
@@ -335,7 +335,7 @@ jobs:
 
       # Auditability guard (owner HARD rule): every release MUST be
       # published by github-actions[bot], never a human account. GH_TOKEN above is github.token (the
-      # Actions bot), so this holds - but assert it, so a future switch to a user PAT (which would
+      # Actions bot), so this holds, but assert it, so a future switch to a user PAT (which would
       # publish the release under that user) fails the workflow loud instead of shipping unaudited.
       - name: Assert the release author is github-actions[bot]
         env:
@@ -344,7 +344,7 @@ jobs:
         run: |
           author="$(gh release view "$VER" --json author -q '.author.login')"
           if [ "$author" != "github-actions[bot]" ]; then
-            echo "::error::Release $VER was authored by '$author', not github-actions[bot] - auditability rule violated. The release step must use github.token, never a user PAT."
+            echo "::error::Release $VER was authored by '$author', not github-actions[bot], auditability rule violated. The release step must use github.token, never a user PAT."
             exit 1
           fi
           echo "Release author verified: github-actions[bot]"

@@ -67,6 +67,6 @@ jobs:
         run: |
           author="$(gh release view "$VER" --json author -q '.author.login')"
           if [ "$author" != "github-actions[bot]" ]; then
-            echo "::error::Release $VER is authored by '$author', not github-actions[bot] - auditability rule violated."
+            echo "::error::Release $VER is authored by '$author', not github-actions[bot], auditability rule violated."
             exit 1
           fi

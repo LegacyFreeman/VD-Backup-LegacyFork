@@ -1,3 +1,27 @@
+<!--
+  ======================================================================
+   VD BACKUP  ::  root backup & restore, no grant prompt
+   Full app/data backup & restore as root: KernelSU/APatch/Magisk WebUI.
+
+   Copyright (C) 2026  VD171
+   SPDX-License-Identifier: AGPL-3.0-or-later
+
+   Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+   modified version, even as a service, and you MUST offer its source.
+
+   Site           : https://vd171.ru
+   Site           : https://vd.priv8.ru
+   Source         : https://github.com/VD171/VD-Backup
+   GitHub         : @VD171 https://github.com/VD171
+   XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
+   XDA thread     : https://xdaforums.com/t/VD-Backup.4807267/
+   Telegram       : @VD_Priv8 https://t.me/VD_Priv8
+   Channel        : @Priv8_VD https://t.me/Priv8_VD
+   Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
+   E-mail         : vd.priv8@pm.me
+  ======================================================================
+-->
+
 > **Languages:** [English](../ARCHITECTURE.md) · [العربية](../ar/ARCHITECTURE.md) · [Čeština](../cs/ARCHITECTURE.md) · [Deutsch](../de/ARCHITECTURE.md) · [Español](../es/ARCHITECTURE.md) · [فارسی](../fa/ARCHITECTURE.md) · [Français](../fr/ARCHITECTURE.md) · [हिन्दी](../hi/ARCHITECTURE.md) · [Bahasa Indonesia](../id/ARCHITECTURE.md) · [Italiano](../it/ARCHITECTURE.md) · [日本語](../ja/ARCHITECTURE.md) · [한국어](../ko/ARCHITECTURE.md) · [Nederlands](../nl/ARCHITECTURE.md) · Polski · [Português](../pt/ARCHITECTURE.md) · [Русский](../ru/ARCHITECTURE.md) · [Svenska](../sv/ARCHITECTURE.md) · [ไทย](../th/ARCHITECTURE.md) · [Türkçe](../tr/ARCHITECTURE.md) · [Українська](../uk/ARCHITECTURE.md) · [Tiếng Việt](../vi/ARCHITECTURE.md) · [中文](../zh/ARCHITECTURE.md)
 
 ---
@@ -77,7 +101,7 @@ objęte. Od pierwszego publicznego wydania obietnica poniżej jest absolutna:
   szyfrowany hasłem w `manifest.full.age`, więc kopia nie ujawnia żadnych metadanych (uprawnień,
   etykiety aplikacji, rozmiarów, listy plików) nikomu, kto ma tylko pliki; `manifest.json`
   pozostaje drobnym, niewrażliwym znacznikiem, aby każda ścieżka "tu znajduje się kopia" nadal
-  działała. Drobny skrawek listowania jest przechowywany dwukrotnie - zaszyfrowany kluczem
+  działała. Drobny skrawek listowania jest przechowywany dwukrotnie, zaszyfrowany kluczem
   urządzenia (WebUI listuje szybko bez hasła) oraz hasłem (kopia przeniesiona na inne urządzenie
   pozostaje tam możliwa do wylistowania). Katalog zachowuje swoją nazwę `<package>/<timestamp>`,
   więc pakiet jest jedyną rzeczą, którą ścieżka nadal ujawnia; cała reszta jest zapieczętowana.

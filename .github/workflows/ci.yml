@@ -47,7 +47,7 @@ jobs:
 
       - name: Kit guards (release-workflow-lint + SELinux staging)
         run: |
-          # Self-contained guards (check only this repo) - gate HERE. vendor-parity (vs the private
+          # Self-contained guards (check only this repo), gate HERE. vendor-parity (vs the private
           # kit) and engine-parity (vs VDLiveUpdate) compare against separate canonical repos not
           # fetched in CI, so they are enforced in the local pre-push ritual (no CI secret, by design).
           sh .github/scripts/release-workflow-lint.sh .

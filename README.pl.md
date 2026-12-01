@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/pl/home-dark.png) | ![Apps](docs/screenshots/pl/apps-dark.png) | ![Schedule](docs/screenshots/pl/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Cele** | **Ustawienia** | **Dziennik aktywności** |
 | ![Destinations](docs/screenshots/pl/destinations-dark.png) | ![Settings](docs/screenshots/pl/settings-dark.png) | ![Activity log](docs/screenshots/pl/activitylog-dark.png) |
 
 ---
@@ -78,8 +78,8 @@ importować istniejące kopie zapasowe Neo-Backup i Android-DataBackup, abyś m�
 - **Aplikacje:** APK (podstawa + splity), dane aplikacji (`/data/data`), dane chronione
   przez urządzenie (`/data/user_de`), dane zewnętrzne (`Android/data`), OBB, multimedia.
 - **Dane systemowe/specjalne:** uprawnienia, AppOps oraz (opcjonalnie) SSAID, tam gdzie pozwala na to root.
-- **Tryby kopii zapasowej:** **Full** (przenośny `tar.zst`), **Snapshot** (przyrostowy +
-  wersjonowany, przez `restic`) i **Mirror** (synchronizacja 1:1, przez `rclone`/`rsync`).
+- **Tryby kopii zapasowej:** **Pełna** (przenośny `tar.zst`), **Migawka** (przyrostowy +
+  wersjonowany, przez `restic`) i **Kopia lustrzana** (synchronizacja 1:1, przez `rclone`/`rsync`).
 - **Wierne zachowanie:** konteksty SELinux, uid/gid, tryby, xattr i capabilities.
 - **Kompresja:** brak / lz4 / zstd / gzip (gzip = "tryb zgodności", otwiera się wszędzie).
 - **Szyfrowanie:** opcjonalne i przenośne (`age` + hasło lub AES-256 zip), nigdy nie
@@ -98,7 +98,7 @@ importować istniejące kopie zapasowe Neo-Backup i Android-DataBackup, abyś m�
   konfiguracji) całości albo poddrzewa, które wybierzesz z drzewa plików, przy czym każdy plik jest
   przywracany do swojego pierwotnego właściciela i kontekstu SELinux, tak aby root dalej działał. Zaawansowane, tylko to, co wybierzesz.
 - **Harmonogram + automatyzacja:** cykliczne zadania **kopii lub przywracania** wymierzone w jedną
-  aplikację, zestaw lub wszystkie aplikacje, z przycinaniem keep-N, a także opcjonalna automatyczna kopia
+  aplikację, zestaw lub wszystkie aplikacje, dla jednego lub więcej użytkowników Androida (z profilem służbowym włącznie), z przycinaniem keep-N, a także opcjonalna automatyczna kopia
   przy instalacji/aktualizacji i lista wykluczonych aplikacji.
 - **Źródło instalacji:** przywrócone aplikacje domyślnie zgłaszają Sklep Play jako swoje źródło
   instalacji (przełączalne), zaawansowana opcja fałszuje też pakiet inicjujący i źródło.

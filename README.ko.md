@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/ko/home-dark.png) | ![Apps](docs/screenshots/ko/apps-dark.png) | ![Schedule](docs/screenshots/ko/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **대상** | **설정** | **활동 로그** |
 | ![Destinations](docs/screenshots/ko/destinations-dark.png) | ![Settings](docs/screenshots/ko/settings-dark.png) | ![Activity log](docs/screenshots/ko/activitylog-dark.png) |
 
 ---
@@ -76,8 +76,8 @@ VDBackup은 앱과 그 데이터를 백업하고 복원하는 root **WebUI 모�
 - **앱:** APK (base + splits), 앱 데이터 (`/data/data`), 기기 보호 데이터
   (`/data/user_de`), 외부 데이터 (`Android/data`), OBB, 미디어.
 - **시스템/특수 데이터:** 권한, AppOps, (옵트인) SSAID 등 root가 허용하는 범위에서.
-- **백업 모드:** **Full** (이식 가능한 `tar.zst`), **Snapshot** (`restic`를 통한 증분 +
-  버전 관리), **Mirror** (`rclone`/`rsync`를 통한 1:1 동기화).
+- **백업 모드:** **전체** (이식 가능한 `tar.zst`), **스냅샷** (`restic`를 통한 증분 +
+  버전 관리), **미러** (`rclone`/`rsync`를 통한 1:1 동기화).
 - **충실한 보존:** SELinux 컨텍스트, uid/gid, 모드, xattr, 케이퍼빌리티.
 - **압축:** none / lz4 / zstd / gzip (gzip = "호환 모드", 어디서나 열림).
 - **암호화:** 선택적이며 이식 가능 (`age` + 암호구, 또는 AES-256 zip), 기기 하드웨어에
@@ -96,7 +96,7 @@ VDBackup은 앱과 그 데이터를 백업하고 복원하는 root **WebUI 모�
 - **시스템 파일 (`/data/adb`):** root 환경 자체(모듈, 그 데이터와 구성)을 백업합니다. 전체를,
   또는 파일 트리에서 고른 하위 트리를 대상으로 할 수 있고, 각 파일은 원래 소유자와 SELinux
   컨텍스트로 복원되어 root가 계속 작동합니다. 고급, 당신이 고른 것만.
-- **스케줄링 + 자동화:** 단일 앱, 집합, 또는 모든 앱을 대상으로 하는 반복 **백업 또는 복원** 작업과
+- **스케줄링 + 자동화:** 단일 앱, 집합, 또는 모든 앱을, 하나 이상의 Android 사용자(직장 프로필 포함)에 대해 대상으로 하는 반복 **백업 또는 복원** 작업과
   keep-N 정리, 옵트인 방식의 설치/업데이트 시 자동 백업 및 제외 앱 목록.
 - **설치 출처:** 복원된 앱은 기본적으로 Play Store를 설치 출처로 보고합니다(전환 가능). 고급
   옵트인은 초기 패키지와 출처까지 위조합니다.

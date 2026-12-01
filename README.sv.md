@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/sv/home-dark.png) | ![Apps](docs/screenshots/sv/apps-dark.png) | ![Schedule](docs/screenshots/sv/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Mål** | **Inställningar** | **Aktivitetslogg** |
 | ![Destinations](docs/screenshots/sv/destinations-dark.png) | ![Settings](docs/screenshots/sv/settings-dark.png) | ![Activity log](docs/screenshots/sv/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ importera befintliga säkerhetskopior från Neo-Backup och Android-DataBackup s�
 - **Appar:** APK (bas + splits), appdata (`/data/data`), enhetsskyddad data
   (`/data/user_de`), extern data (`Android/data`), OBB, media.
 - **System-/specialdata:** behörigheter, AppOps och (valfritt) SSAID, där root tillåter.
-- **Säkerhetskopieringslägen:** **Full** (portabel `tar.zst`), **Snapshot** (inkrementell +
-  versionshanterad, via `restic`) och **Mirror** (1:1-synkronisering, via `rclone`/`rsync`).
+- **Säkerhetskopieringslägen:** **Fullständig** (portabel `tar.zst`), **Ögonblicksbild** (inkrementell +
+  versionshanterad, via `restic`) och **Spegel** (1:1-synkronisering, via `rclone`/`rsync`).
 - **Troget bevarande:** SELinux-kontexter, uid/gid, lägen, xattr och capabilities.
 - **Komprimering:** ingen / lz4 / zstd / gzip (gzip = "kompatibilitetsläge", öppnas överallt).
 - **Kryptering:** valfri och portabel (`age` + lösenfras eller AES-256-zip), aldrig bunden
@@ -99,7 +99,7 @@ importera befintliga säkerhetskopior från Neo-Backup och Android-DataBackup s�
   med sin ursprungliga ägare och SELinux-kontext så att root fortsätter att fungera. Avancerat;
   bara det du väljer.
 - **Schemaläggning + automatisering:** återkommande jobb för **säkerhetskopiering eller återställning**
-  mot en app, en uppsättning, eller alla appar, med keep-N-gallring, plus valfri auto-säkerhetskopiering
+  mot en app, en uppsättning, eller alla appar, för en eller flera Android-användare (inklusive en arbetsprofil), med keep-N-gallring, plus valfri auto-säkerhetskopiering
   vid installation/uppdatering och en lista över uteslutna appar.
 - **Installationskälla:** återställda appar anger som standard Play Store som sin
   installationskälla (växlingsbart), ett avancerat tillval förfalskar även det initierande paketet och källan.

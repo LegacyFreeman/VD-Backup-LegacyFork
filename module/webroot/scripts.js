@@ -183,8 +183,8 @@ function switchTab(name) {
   if (name !== "dests") resetAuthorizeUI();   // leaving Destinations ends any pending authorize poll
   document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("active", t.dataset.tab === name); });
   document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("active", p.id === name); });
-  if (name === "apps") loadOverview();
-  if (name === "backups") { if (!backupsLoaded) { backupsLoaded = true; loadBackups(); loadSpecial(); } }
+  if (name === "apps") { loadOverview(); ensureBackups(); }
+  if (name === "backups") ensureBackups();
   if (name === "dests") loadDests();
   if (name === "settings") loadSettings();
   if (name === "schedule") loadSchedule();
@@ -242,7 +242,7 @@ function loadUsers() {   // returns a promise that settles once the app list req
       sel.value = activeUser;
       if (field) field.hidden = USERS.length <= 1;
     }
-    return loadApps();
+    return loadApps().then(ensureBackups);
   });
 }
 
@@ -299,6 +299,7 @@ var selectMode = false;
 var selected = {};   // package -> {package,label} while in select mode
 function appFilter() { var e = $("#app-filter"); return e ? e.value : "user"; }
 function appSort() { var e = $("#app-sort"); return e ? e.value : "name"; }
+function appBackupFilter() { var e = $("#app-backup-filter"); return e ? e.value : "any"; }
 function visibleApps(filter, ignoreTag) {
   var q = (filter || "").toLowerCase(), f = appFilter();
   var list = APPS.filter(function (a) {
@@ -308,6 +309,13 @@ function visibleApps(filter, ignoreTag) {
     // "show excluded" is on (so a one-off manual backup of an excluded app is still possible).
     if (isBlocked(a.package) && !($("#app-show-excluded") && $("#app-show-excluded").checked)) return false;
     if (!ignoreTag && tagFilters.length && !appTags(a.package).some(function (t) { return tagFilters.indexOf(t) >= 0; })) return false;
+    var _bf = appBackupFilter();
+    if (_bf !== "any") {
+      var _bv = backupIndex[a.package], _has = _bv != null;
+      if (_bf === "none" && _has) return false;
+      if (_bf === "has" && !_has) return false;
+      if (_bf === "updated" && !(_has && (a.versionCode || 0) > _bv)) return false;
+    }
     return !q || a.package.toLowerCase().indexOf(q) >= 0 || (a.label || "").toLowerCase().indexOf(q) >= 0;
   });
   var byName = appSort() === "name";
@@ -333,6 +341,17 @@ function renderApps(filter) {
     if (_ts.length) { var tb = el("div", "tags"); _ts.forEach(function (t) { tb.appendChild(tagChip(t)); }); grow.appendChild(tb); }
     var _nt = appNote(a.package);
     if (_nt) grow.appendChild(el("div", "app-note", _nt));
+    // backup-state badge: green "backed up" when a saved backup is current, amber "updated" when the
+    // installed version is newer than the newest backup (so it is due for a fresh one). No badge = none.
+    var _bv = backupIndex[a.package];
+    if (_bv != null) {
+      var _up = (a.versionCode || 0) > _bv;
+      var _bd = el("span", "badge " + (_up ? "warn" : "ok"));
+      _bd.appendChild(el("span", "dot"));
+      _bd.appendChild(document.createTextNode(I18N.t(_up ? "badge_updated" : "badge_backed_up")));
+      _bd.title = I18N.t(_up ? "badge_updated_t" : "badge_backed_up_t");
+      grow.appendChild(_bd);
+    }
     if (selectMode) {
       var cb = el("input", "selbox"); cb.type = "checkbox"; cb.checked = !!selected[a.package];
       cb.onclick = function (e) { e.stopPropagation(); toggleSel(a, cb.checked); li.classList.toggle("sel", cb.checked); };
@@ -389,6 +408,20 @@ var BACKUPS = [];
 // Apps<->Backups switch is instant instead of re-querying and re-rendering the lot.
 // Any completed op and a user switch flip this back to false, so the next visit reloads.
 var backupsLoaded = false;
+// package -> newest backed-up versionCode, built from BACKUPS. Drives the Apps tab backup-state
+// filter (not backed up / backed up / updated since backup) and the per-row status badge, so a
+// user can find at a glance which apps still need a backup or have a newer version than the saved one.
+var backupIndex = {};
+function rebuildBackupIndex() {
+  backupIndex = {};
+  BACKUPS.forEach(function (b) {
+    var v = b.versionCode || 0;
+    if (backupIndex[b.package] == null || v > backupIndex[b.package]) backupIndex[b.package] = v;
+  });
+}
+// Load the backups list once (shared by the Backups tab and the Apps backup-state filter/badge),
+// so the Apps view can show backup status without a second query.
+function ensureBackups() { if (!backupsLoaded) { backupsLoaded = true; loadBackups(); loadSpecial(); } }
 var SUSFS_DISMISSED = false;
 var bkSelectMode = false, bkSelected = {};   // ref -> {ref,package,items} while selecting
 var bkQuery = "";
@@ -406,6 +439,9 @@ function renderBackups(list) {
   if (iconObserver) _bkIcons.forEach(function (ic) { iconObserver.unobserve(ic); });
   _bkIcons = [];
   BACKUPS = list || [];
+  rebuildBackupIndex();
+  // a backup just appeared or vanished: refresh the Apps badges/filter if that tab is showing.
+  if (curTabId() === "apps") renderApps($("#search") ? $("#search").value : "");
   var q = (bkQuery || "").toLowerCase().trim();
   var shown = q ? BACKUPS.filter(function (b) { return bkMatch(b, q); }) : BACKUPS;
   // the empty message means "no backups", never "no search matches": hide it while the user has
@@ -923,7 +959,7 @@ function openMsg(o) {
 function modalAlert(body, title) { return openMsg({ body: body, title: title || "", confirm: false }); }
 function modalConfirm(body, title) { return openMsg({ body: body, title: title || "", confirm: true }); }
 // Confirm dialog that runs an async action while STAYING OPEN, with the OK button disabled and
-// spinning, until the action settles - then it closes. actionFn returns a Promise (the async wait only; keep the
+// spinning, until the action settles, then it closes. actionFn returns a Promise (the async wait only; keep the
 // result-handling in the caller's .then). Resolves: null = cancelled (run nothing), the action's
 // value on success, or undefined if the action rejected (caller treats that as a failure, as before).
 function modalConfirmAction(body, title, actionFn) {
@@ -958,6 +994,7 @@ function openAppBackups(pkg, label) {
   $("#appbk-backup").onclick = function () { m.hidden = true; startBackup(pkg, label); };
   $("#appbk-items").onclick = function () { m.hidden = true; openAppItemsModal(pkg, label); };
   $("#appbk-sysmount").onclick = function () { m.hidden = true; openSysmount(pkg, label); };
+  $("#appbk-installsource").onclick = function () { m.hidden = true; openInstallSource(pkg, label); };
   helper("list-backups").then(function (r) {
     var all = (r && r.backups) ? r.backups : [];
     var mine = all.filter(function (b) { return b.package === pkg; });
@@ -967,7 +1004,7 @@ function openAppBackups(pkg, label) {
       var li = el("li", "row");
       var grow = el("div", "grow");
       grow.appendChild(el("div", "name", (b.versionName || b.versionCode || "") + ""));
-      grow.appendChild(el("div", "pkg", (b.created_at || "") + " - " + (b.items || []).join(", ")));
+      grow.appendChild(el("div", "pkg", (b.created_at || "") + ", " + (b.items || []).join(", ")));
       var btn = el("button", "btn go small", I18N.t("restore"));
       btn.onclick = function () { m.hidden = true; startRestore(b.ref, b.package, b.items, b.mode, b.dest); };
       var del = el("button", "btn danger small", I18N.t("delete"));
@@ -1251,6 +1288,9 @@ function syncDestFields() {
   var hint = $("#d-rclone-hint"); if (hint) hint.hidden = (type !== "rclone");
   var ghint = $("#d-gdrive-hint"); if (ghint) ghint.hidden = (type !== "gdrive");
   var rhint = $("#d-restic-hint"); if (rhint) rhint.hidden = (type !== "restic");
+  // the path field is an optional remote sub-folder for rclone/gdrive (local uses it as a folder,
+  // telegram as the channel): show the sub-folder hint only where it means a remote sub-folder.
+  var phint = $("#d-path-hint"); if (phint) phint.hidden = !(type === "rclone" || type === "gdrive");
 }
 // jump to the Add-cloud-remote section and briefly highlight it, so choosing the
 // rclone destination type makes clear that a remote is required and where to add it.
@@ -1630,13 +1670,14 @@ function openBackupModal(pkg, label) {
     ["apk", "data", "data_de", "obb", "external", "media"].forEach(function (k) {
       var e = $("#bi-" + k); if (e) e.checked = _ov ? (_ov.indexOf(k) >= 0) : true;
     });
+    var _se = $("#backup-ssaid"); if (_se) _se.checked = !!CFG.ssaid;   // per-backup SSAID opt-in, defaults to the global setting
     fillPresetSelect();   // preset picker (pre-fills the item ticks); hidden when no presets exist
     function done(res) {
       m.hidden = true; pass.value = ""; $("#backup-ok").onclick = null; $("#backup-cancel").onclick = null;
       resolve(res);
     }
     // the worker uses a stored passphrase automatically (this app's override, else the global
-    // default), so when one exists we neither show the field nor require it - just note it is encrypted.
+    // default), so when one exists we neither show the field nor require it, just note it is encrypted.
     function build(havePass) {
       pass.hidden = !enc || havePass;
       if (passInfo) passInfo.hidden = !(enc && havePass);
@@ -1649,6 +1690,7 @@ function openBackupModal(pkg, label) {
         if (enc && !havePass && !pass.value) { pass.focus(); return; }   // require only when nothing is stored
         var destSel = $("#backup-dest");
         done({ items: items, password: (enc && !havePass) ? pass.value : null, dest: destSel ? destSel.value : null,
+               ssaid: !!($("#backup-ssaid") && $("#backup-ssaid").checked),
                verify: $("#bi-verify").checked, dry_run: $("#bi-dryrun").checked });
       };
       $("#backup-cancel").onclick = function () { done(null); };
@@ -1661,7 +1703,7 @@ function backupArgs(pkg, res, manual) {
   var args = {
     package: pkg, user: activeUser,
     mode: CFG.default_mode || "full", dest: res.dest || CFG.default_dest || "local",
-    items: res.items, ssaid: !!CFG.ssaid, netpolicy: !!CFG.app_netpolicy, verify: res.verify, dry_run: res.dry_run
+    items: res.items, ssaid: (res.ssaid != null ? !!res.ssaid : !!CFG.ssaid), netpolicy: !!CFG.app_netpolicy, verify: res.verify, dry_run: res.dry_run
   };
   if (manual) args.manual = true;   // single interactive backup: keep the user's exact ticks (skip per-app override)
   if (res.password) args.password = res.password;
@@ -1707,7 +1749,7 @@ function updateProgSub(sub, p) {
   var cur = (p.cur != null) ? String(p.cur) : "";
   var n = p.n | 0, of = p.of | 0;
   var item = (n > 0 && of > 0) ? I18N.t("ui_prog_of", { n: n, of: of }) : "";
-  if (cur) item = cur + (item ? " - " + item : "");
+  if (cur) item = cur + (item ? ", " + item : "");
   if (item) pieces.push(item);
   var xfer = [];
   if (p.rate) xfer.push(String(p.rate));
@@ -1936,6 +1978,7 @@ function loadSchedule() {
     DESTS.forEach(function (d) { if (d.id === "local") return; var o = document.createElement("option"); o.value = d.id; o.textContent = d.id; dest.appendChild(o); });
   }
   buildDayToggles();
+  buildJobUsers();
   helper("schedule-list").then(function (r) { renderJobs(r && r.jobs ? r.jobs : []); });
 }
 // weekday gate: 7 toggle buttons, 0=Sunday..6=Saturday (matches the engine). Built once;
@@ -1953,6 +1996,30 @@ function buildDayToggles() {
 function selectedDays() {
   var box = $("#job-days"); if (!box) return [];
   return Array.prototype.map.call(box.querySelectorAll(".daytoggle.on"), function (b) { return b.dataset.day | 0; });
+}
+// Scheduled-job user picker: an "All users" option plus a checkbox per user, shown only on a
+// multi-user device (a single-user device just schedules the current user). "All users" means
+// every user present at run time, so a work profile added after the job was saved is covered too.
+function buildJobUsers() {
+  var field = $("#job-users-field"), box = $("#job-userlist");
+  if (!field || !box) return;
+  if (USERS.length <= 1) { field.hidden = true; return; }
+  field.hidden = false;
+  box.innerHTML = "";
+  var allL = el("label"), allC = el("input");
+  allC.type = "checkbox"; allC.id = "job-users-all";
+  allC.onchange = function () {
+    Array.prototype.forEach.call(box.querySelectorAll("input.job-user"), function (c) { c.disabled = allC.checked; });
+  };
+  allL.appendChild(allC); allL.appendChild(el("span", "", I18N.t("job_users_all")));
+  box.appendChild(allL);
+  USERS.forEach(function (u) {
+    var l = el("label"), c = el("input");
+    c.type = "checkbox"; c.className = "job-user"; c.value = String(u.id | 0);
+    if ((u.id | 0) === activeUser) c.checked = true;
+    l.appendChild(c); l.appendChild(el("span", "", (u.name || ("user " + u.id)) + " (" + u.id + ")"));
+    box.appendChild(l);
+  });
 }
 function daysLabel(days) {
   return days.slice().sort(function (a, b) { return a - b; }).map(function (d) { return I18N.t(DAY_KEYS[d]); }).join(",");
@@ -1972,7 +2039,7 @@ function renderJobs(jobs) {
     var when = j.cron + (j.at ? " " + j.at : "");
     var last = j.last_run ? shortDate(new Date(j.last_run * 1000).toISOString()) : I18N.t("job_never");
     var parts = [when];
-    if ((j.action || "backup") === "backup") { parts.push(j.mode); parts.push(I18N.t("job_keep_n", { n: j.keep })); }
+    if ((j.action || "backup") === "backup") { parts.push(j.mode); if (j.dest) parts.push(j.dest); parts.push(I18N.t("job_keep_n", { n: j.keep })); }
     parts.push(I18N.t("job_last", { when: last }));
     grow.appendChild(el("div", "sub", parts.join(" · ")));
     var badges = [];
@@ -1980,6 +2047,7 @@ function renderJobs(jobs) {
     if (j.require_charging) badges.push(I18N.t("ui_sched_badge_charging"));
     if (j.min_battery) badges.push(I18N.t("ui_sched_badge_battery", { n: j.min_battery }));
     if (j.days && j.days.length && j.days.length < 7) badges.push(daysLabel(j.days));
+    if (j.users === "all") badges.push(I18N.t("job_users_all"));
     if (badges.length) {
       var gbox = el("div", "gates");
       badges.forEach(function (b) { gbox.appendChild(el("span", "badge", b)); });
@@ -2003,7 +2071,21 @@ function saveJob() {
   var all = $("#job-all").checked;
   var pkgs = all ? [] : Object.keys(jobSel);
   if (!all && !pkgs.length) { $("#job-status").textContent = I18N.t("job_need_app"); return; }
-  var job = { action: action, user: activeUser, cron: $("#job-cron").value, at: $("#job-at").value || null };
+  var job = { action: action, cron: $("#job-cron").value, at: $("#job-at").value || null };
+  // user targeting: the multi-user picker on a multi-user device, else the current user. "All
+  // users" schedules every user present at run time; otherwise the explicit list of checked users.
+  var uf = $("#job-users-field");
+  if (uf && !uf.hidden) {
+    if ($("#job-users-all") && $("#job-users-all").checked) { job.users = "all"; }
+    else {
+      var us = [];
+      Array.prototype.forEach.call(document.querySelectorAll("#job-userlist input.job-user:checked"), function (c) { us.push(c.value | 0); });
+      if (!us.length) { $("#job-status").textContent = I18N.t("job_need_user"); return; }
+      job.users = us;
+    }
+  } else {
+    job.user = activeUser;
+  }
   if (all) job.all = true;
   else if (pkgs.length === 1) job.package = pkgs[0];
   else job.packages = pkgs;
@@ -2052,6 +2134,31 @@ function openSysmount(pkg, label) {
       if (r && r.ok) modalAlert(I18N.t(r.live ? "msg_sysmount_live" : "msg_sysmount_reboot", { pkg: pkg }));
       else modalAlert(errMsg(r));
     });
+  };
+}
+
+// --- set or clear an installed app's recorded install source --------------
+function openInstallSource(pkg, label) {
+  var m = $("#is-modal");
+  $("#is-sub").textContent = label || pkg;
+  $("#is-tell").hidden = true;
+  $("#is-clear").checked = true;
+  var cur = $("#is-current"); cur.textContent = I18N.t("apps_loading");
+  m.hidden = false;
+  helper("install-source-status", { package: pkg }).then(function (s) {
+    if (!s || !s.ok) { cur.textContent = ""; return; }
+    var src = s.installer || s.initiating || I18N.t("info_sideloaded");
+    cur.textContent = I18N.t("ui_is_current", { src: src });
+    $("#is-tell").hidden = !s.is_tell;
+  });
+  $("#is-cancel").onclick = function () { m.hidden = true; };
+  $("#is-ok").onclick = function () {
+    var mode = $("#is-store").checked ? "store" : "clear";
+    m.hidden = true;
+    helper("install-source", { package: pkg, mode: mode }).then(function (r) {
+      if (r && r.opid) trackOp(r.opid, { onDone: function (p) { if (p.ok) modalAlert(I18N.t("msg_is_done", { pkg: pkg })); } });
+      else modalAlert(errMsg(r));
+    }).catch(function () { modalAlert(errMsg()); });
   };
 }
 
@@ -2331,7 +2438,7 @@ function runConfigImport(ex) {
 function resetData() {
   var rc = $("#set-reset-config") && $("#set-reset-config").checked;
   var rb = $("#set-reset-backups") && $("#set-reset-backups").checked;
-  if (!rc && !rb) return;   // nothing selected - no-op
+  if (!rc && !rb) return;   // nothing selected, no-op
   modalConfirmAction(I18N.t("confirm_reset_data"), I18N.t("settings_reset_btn"), function () { return helper("reset-data", { config: !!rc, backups: !!rb }); }).then(function (r) {
     if (r === null) return;
     if (r && r.ok) location.reload(); else modalAlert(errMsg(r));
@@ -2679,7 +2786,7 @@ function startSpecialBackup() {
 function openSpecialRestore(bk) {
   var m = $("#special-modal"), ack = $("#special-ack"), ok = $("#special-ok"), pass = $("#special-pass");
   var err = $("#special-err"), ackRow = $("#special-ack-row");
-  $("#special-modal-sub").textContent = (bk.categories || []).join(", ") + "  -  " + shortDate(bk.created_at);
+  $("#special-modal-sub").textContent = (bk.categories || []).join(", ") + ", " + shortDate(bk.created_at);
   var box = $("#special-modal-cats"); box.innerHTML = "";
   var ssBox = $("#special-modal-syssettings"), ssCb = $("#special-modal-ss-cb");
   var hasSS = (bk.categories || []).indexOf("system_settings") >= 0;
@@ -2805,7 +2912,7 @@ function runPathRestore(bk, password) {
 
 // --- /data/adb filesystem backup (lazy tree picker) ------------------------
 // Pick a subtree of /data/adb to back up or restore. The tree is lazy: one level per expand, from
-// adb-list for a backup or from the stored index for a restore. Selection is tri-state - a fully
+// adb-list for a backup or from the stored index for a restore. Selection is tri-state, a fully
 // checked folder is sent as one path (tar recurses); unchecking a child turns its folder partial
 // and we descend, so .paths alone expresses any selection and no exclude list is needed.
 var ADB = null, _adbSeq = 0;
@@ -3238,6 +3345,7 @@ function boot() {
   $("#search").oninput = debounce(function () { renderApps($("#search").value); }, 120);
   $("#app-filter").onchange = function () { renderApps($("#search").value); };
   $("#app-sort").onchange = function () { renderApps($("#search").value); };
+  if ($("#app-backup-filter")) $("#app-backup-filter").onchange = function () { renderApps($("#search").value); };
   if ($("#app-show-excluded")) $("#app-show-excluded").onchange = function () { renderApps($("#search").value); };
   if ($("#app-backuptag")) $("#app-backuptag").onclick = startTagBackup;
   $("#app-select").onclick = function () { setSelectMode(!selectMode); };
@@ -3250,7 +3358,7 @@ function boot() {
   $("#bk-selnone").onclick = function () { bkSelected = {}; updateBkSelCount(); renderBackups(BACKUPS); };
   if ($("#bk-seluninstalled")) $("#bk-seluninstalled").onclick = function () {
     // select the backups whose app is no longer installed, so they can be bulk-deleted to free
-    // space. Selects only (does not delete) - the user reviews and uses the existing Delete button.
+    // space. Selects only (does not delete), the user reviews and uses the existing Delete button.
     // a failed app list must not read as "nothing installed": that would select every backup
     return helper("list-apps", { user: activeUser }).then(function (r) {
       if (!r || !r.apps) { modalAlert(errMsg(r)); return false; }
@@ -3308,7 +3416,7 @@ function boot() {
   if ($("#prov-open")) $("#prov-open").onclick = openProvenance;
   if ($("#update-check")) $("#update-check").onclick = checkForUpdates;
   if ($("#update-banner-x")) $("#update-banner-x").onclick = function () { $("#update-banner").classList.remove("show"); };
-  $("#user-sel").onchange = function () { activeUser = this.value | 0; CFG.user = activeUser; backupsLoaded = false; loadApps(); loadOverview(); };
+  $("#user-sel").onchange = function () { activeUser = this.value | 0; CFG.user = activeUser; backupsLoaded = false; loadApps().then(ensureBackups); loadOverview(); };
   $("#set-save").onclick = saveSettings;
   // Auto-save: persist every Settings control the moment it changes (the app-pickers already did),
   // removing the deferred-Save island where toggling a field and leaving silently lost it. Scoped to
@@ -3375,7 +3483,7 @@ function boot() {
     });
 
   helper("ping").then(function (r) {
-    if (r && r.version) { $("#ver").textContent = r.version; if ($("#about-ver")) $("#about-ver").textContent = r.version + " - " + (r.abi || ""); }
+    if (r && r.version) { $("#ver").textContent = r.version; if ($("#about-ver")) $("#about-ver").textContent = r.version + ", " + (r.abi || ""); }
   });
 
 }

@@ -1,3 +1,27 @@
+<!--
+  ======================================================================
+   VD BACKUP  ::  root backup & restore, no grant prompt
+   Full app/data backup & restore as root: KernelSU/APatch/Magisk WebUI.
+
+   Copyright (C) 2026  VD171
+   SPDX-License-Identifier: AGPL-3.0-or-later
+
+   Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+   modified version, even as a service, and you MUST offer its source.
+
+   Site           : https://vd171.ru
+   Site           : https://vd.priv8.ru
+   Source         : https://github.com/VD171/VD-Backup
+   GitHub         : @VD171 https://github.com/VD171
+   XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
+   XDA thread     : https://xdaforums.com/t/VD-Backup.4807267/
+   Telegram       : @VD_Priv8 https://t.me/VD_Priv8
+   Channel        : @Priv8_VD https://t.me/Priv8_VD
+   Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
+   E-mail         : vd.priv8@pm.me
+  ======================================================================
+-->
+
 > **Languages:** [English](../AI-AGENTS.md) · [العربية](../ar/AI-AGENTS.md) · [Čeština](../cs/AI-AGENTS.md) · [Deutsch](../de/AI-AGENTS.md) · [Español](../es/AI-AGENTS.md) · فارسی · [Français](../fr/AI-AGENTS.md) · [हिन्दी](../hi/AI-AGENTS.md) · [Bahasa Indonesia](../id/AI-AGENTS.md) · [Italiano](../it/AI-AGENTS.md) · [日本語](../ja/AI-AGENTS.md) · [한국어](../ko/AI-AGENTS.md) · [Nederlands](../nl/AI-AGENTS.md) · [Polski](../pl/AI-AGENTS.md) · [Português](../pt/AI-AGENTS.md) · [Русский](../ru/AI-AGENTS.md) · [Svenska](../sv/AI-AGENTS.md) · [ไทย](../th/AI-AGENTS.md) · [Türkçe](../tr/AI-AGENTS.md) · [Українська](../uk/AI-AGENTS.md) · [Tiếng Việt](../vi/AI-AGENTS.md) · [中文](../zh/AI-AGENTS.md)
 
 ---
@@ -63,7 +87,7 @@ sh "$H" backup "$(b64 '{"package":"com.example.app","mode":"full"}')"
 | `cancel` | base64(opid) | `{ok,cancelled}` |
 | `list-ops` | `{}` | `{ok,ops:[...]}` (پیوند دوباره پس از اتصال مجدد) |
 | `list-apps`/`icons` | `{user?}` / `{user?,items:[{package,vc}]}` | فهرست برنامه‌ها / آیکون‌های base64 به‌صورت دسته‌ای |
-| `list-backups` | `{package?}` | `{ok,backups:[{ref,package,label,versionName,versionCode,created_at,mode,note,tags,encrypted,locked,items}]}` (`encrypted` = فراداده مهروموم است؛ `locked` = رمزنگاری‌شده و این دستگاه حتی stub فهرست‌سازی را هم نمی‌تواند بخواند، مثلاً پشتیبانی از دستگاهی دیگر - با عبارت‌عبور هنوز بازیابی می‌شود) |
+| `list-backups` | `{package?}` | `{ok,backups:[{ref,package,label,versionName,versionCode,created_at,mode,note,tags,encrypted,locked,items}]}` (`encrypted` = فراداده مهروموم است؛ `locked` = رمزنگاری‌شده و این دستگاه حتی stub فهرست‌سازی را هم نمی‌تواند بخواند، مثلاً پشتیبانی از دستگاهی دیگر, با عبارت‌عبور هنوز بازیابی می‌شود) |
 | `note-set` | `{ref,note?,tags?}` | `{ok}` نام سفارشی یک پشتیبان (`note`) و `tags` آزاد را تنظیم یا پاک می‌کند؛ در یک فایل جانبی که همراه پشتیبان حرکت می‌کند ذخیره می‌شود و از `list-backups` قابل جست‌وجو است. |
 | `list-users` | `{}` | `{ok,users:[{id,name}]}` کاربران اندروید دستگاه (چندکاربره). |
 | `list-dirs` | `{path}` | `{ok,path,parent,dirs:[...]}` زیرشاخه‌های یک مسیر (انتخابگر پوشه). |
@@ -83,12 +107,14 @@ sh "$H" backup "$(b64 '{"package":"com.example.app","mode":"full"}')"
 | `path-restore` | `{ref,confirm:true,password?}` | `{ok,opid}` بازگرداندن یک پشتیبان مسیر به مکان اصلی‌اش (`confirm` آن را مهار می‌کند؛ جدا) |
 | `adb-list` | `{path?}` | `{ok,entries:[{name,type,size,has_children}]}` یک سطح تنبل از درخت /data/adb (پیش‌فرض `/data/adb`)، برای انتخابگر. |
 | `adb-du` | `{path}` | `{ok,size}` اندازه بازگشتی بر حسب بایت یک زیردرخت /data/adb، به‌هنگام درخواست. |
-| `adb-backup` | `{paths?,exclude?,compression?,encrypt_data?,password?}` | `{ok,opid}` پشتیبان‌گیری از /data/adb - کامل (`paths` را حذف کنید) یا زیرمسیرهای انتخاب‌شده - با وفاداری SELinux/مالک برای هر فایل، زیر `.adb/` (جدا) |
-| `adb-restore` | `{ref,paths?,confirm:true,password?}` | `{ok,opid}` بازگرداندن یک پشتیبان /data/adb روی درخت زنده - کامل یا زیرمسیرهای انتخاب‌شده - با حفظ زمینه هر فایل (هرگز یک chcon فراگیر)؛ `confirm` آن را مهار می‌کند (جدا) |
+| `adb-backup` | `{paths?,exclude?,compression?,encrypt_data?,password?}` | `{ok,opid}` پشتیبان‌گیری از /data/adb, کامل (`paths` را حذف کنید) یا زیرمسیرهای انتخاب‌شده, با وفاداری SELinux/مالک برای هر فایل، زیر `.adb/` (جدا) |
+| `adb-restore` | `{ref,paths?,confirm:true,password?}` | `{ok,opid}` بازگرداندن یک پشتیبان /data/adb روی درخت زنده, کامل یا زیرمسیرهای انتخاب‌شده, با حفظ زمینه هر فایل (هرگز یک chcon فراگیر)؛ `confirm` آن را مهار می‌کند (جدا) |
 | `adb-backups` | `{}` | `{ok,backups:[{ref,created_at,mode,paths,encryption}]}` پشتیبان‌های سیستم‌فایل /data/adb. |
 | `adb-index` | `{ref}` | `{ok,lines:[...]}` فهرست فایل‌های مفصل ذخیره‌شده یک پشتیبان، برای انتخابگر درخت بازگردانی. |
 | `sysmount-status` | `{}` | `{ok,nomount,nm,ksu,live_capable}` |
-| `sysmount-add` / `sysmount-del` / `sysmount-list` | `{package,priv?}` | سوار کردن یک برنامه نصب‌شده به‌عنوان برنامه سیستمی (زیرماژول بدون‌سیستم؛ زنده از طریق NoMount وگرنه در راه‌اندازی بعدی) |
+| `sysmount-add` / `sysmount-del` / `sysmount-list` | `{package,priv?}` | سوار کردن یک برنامه نصب‌شده به‌عنوان برنامه سیستمی (زیرماژول بدون‌سیستم؛ زنده از طریق NoMount وگرنه در راه‌اندازی بعدی)؛ `priv:true` آن را از `/system/priv-app` سرو می‌کند و فهرست مجاز privapp-permissions آن را به‌طور خودکار می‌نویسد |
+| `install-source-status` | `{package}` | `{ok,installer,initiating,originating,package_source,system,system_mounted,is_tell}` منبع نصب زندهٔ یک برنامه و اینکه آیا یک نشانهٔ لودهنده است (یک برنامهٔ سیستمی که هنوز نصب‌کنندهٔ یک فروشگاه را حمل می‌کند)؛ فقط‌خواندنی، برای هر کاربر یکسان |
+| `install-source` | `{package,mode:"clear"\|"store",installer?}` | `{ok,opid}` تنظیم یا پاک‌کردن منبع نصب ثبت‌شدهٔ یک برنامهٔ نصب‌شده (جدا). `clear` آن را شبیه یک برنامهٔ سیستمی نشان می‌دهد، `store` نصب‌کننده و بستهٔ آغازگر را روی Play Store تنظیم می‌کند. پایگاه‌دادهٔ بسته‌ها نخست پشتیبان گرفته می‌شود؛ پس از یک راه‌اندازی مجدد اعمال می‌شود |
 | `companion-status` / `companion-install` | `{}` | وضعیت همراه Google Drive / نصب درخواستی |
 | `telegram-check` | `{}` | وضعیت نشست تلگرام (`user` تهی = وارد نشده) |
 | `telegram-send-code` / `telegram-sign-in` | `{phone}` / `{phone,code,password?}` | ورود به تلگرام؛ اگر حساب 2FA داشته باشد و `password` نباشد، `sign-in` مقدار `2FA_REQUIRED` برمی‌گرداند |
@@ -191,6 +217,8 @@ Neo رمزگذاری‌شده، مقدار `"password"` را می‌گیرد.
   "package": "com.example.app",   // یک برنامه   (یا)
   "packages": ["com.a","com.b"],  // یک مجموعه برنامه   (یا)
   "all": true,                    // همهٔ برنامه‌ها، منهای فهرست برنامه‌های مستثنا
+  "user": 0,                      // یک کاربر Android برای پشتیبان‌گیری (پیش‌فرض 0، مالک)
+  "users": "all",                 // یا چند کاربر: "all" (هر کاربر در زمان اجرا) | [0, 10]
   "cron": "daily",                // hourly | daily | weekly
   "at": "02:30",                  // HH:MM
   "mode": "full",
@@ -209,6 +237,11 @@ Neo رمزگذاری‌شده، مقدار `"password"` را می‌گیرد.
 **تازه‌ترین** پشتیبان هر برنامهٔ هدف (یا یک `ref` صریح) را بازمی‌گرداند و **در هر اجرا داده‌های
 کنونی برنامه را بازنویسی می‌کند**: عمدی و با انتخاب صریح است، پس تنها بنا بر درخواست مستقیم
 کاربر آن را تنظیم کنید.
+
+کاربران هدف را یا با `user` (یک شناسهٔ کاربر Android، پیش‌فرض 0، مالک) یا با `users` تعیین کنید:
+آرایه‌ای از شناسه‌ها، یا رشتهٔ `"all"` برای پوشش هر کاربر موجود در زمان اجرا، تا نمایهٔ کاری که
+بعدا افزوده شود همچنان پشتیبان‌گیری شود. این کار برای هر کاربر یک پشتیبان اجرا می‌کند؛ اگر هیچ‌یک
+از دو میدان را ندهید، مالک (کاربر 0) استفاده می‌شود.
 
 ### مهار زمان‌بند
 
@@ -357,7 +390,7 @@ Full با `rclone`/Drive، همگام‌سازی Mirror، پشتیبان/باز�
 - کامل یا گزینشی در هر دو سو: برای همه‌چیز `paths` را حذف کنید، یا زیرمسیرهای انتخاب‌شده را بدهید
   (نسبت به /data/adb)؛ بازگردانی همان `paths` را می‌گیرد.
 - **وفاداری برای هر فایل:** بایگانی زمینه SELinux، مالک و xattrs هر فایل را نگه می‌دارد و بازگردانی
-  به آن تکیه می‌کند - هرگز یک `chcon` فراگیر اعمال نمی‌کند، که زمینه‌های ناهمگون /data/adb را تخت
+  به آن تکیه می‌کند, هرگز یک `chcon` فراگیر اعمال نمی‌کند، که زمینه‌های ناهمگون /data/adb را تخت
   می‌کند و روت را می‌شکند. ‫`adb-restore` روی درخت زنده استخراج می‌کند؛ و هرگز آن را پاک نمی‌کند.
 - خوداشاره: خروجی خودِ پشتیبان و محل تجهیز ماژول کنار گذاشته می‌شوند، پس یک پشتیبان هرگز خودش را در بر ندارد.
 - ‫`adb-index` فهرست فایل‌های ذخیره‌شده یک پشتیبان را بازمی‌گرداند تا بازگردانی بتواند درختش را نشان

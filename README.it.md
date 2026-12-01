@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/it/home-dark.png) | ![Apps](docs/screenshots/it/apps-dark.png) | ![Schedule](docs/screenshots/it/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Destinazioni** | **Impostazioni** | **Registro attività** |
 | ![Destinations](docs/screenshots/it/destinations-dark.png) | ![Settings](docs/screenshots/it/settings-dark.png) | ![Activity log](docs/screenshots/it/activitylog-dark.png) |
 
 ---
@@ -77,7 +77,7 @@ importare i backup esistenti di Neo-Backup e Android-DataBackup così da poter m
 - **App:** APK (base + splits), dati dell'app (`/data/data`), dati protetti dal dispositivo
   (`/data/user_de`), dati esterni (`Android/data`), OBB, media.
 - **Dati di sistema/speciali:** permessi, AppOps e (opzionale) SSAID, dove il root lo consente.
-- **Modalità di backup:** **Full** (`tar.zst` portatile), **Snapshot** (incrementale +
+- **Modalità di backup:** **Completo** (`tar.zst` portatile), **Snapshot** (incrementale +
   versionato, tramite `restic`) e **Mirror** (sincronizzazione 1:1, tramite `rclone`/`rsync`).
 - **Conservazione fedele:** contesti SELinux, uid/gid, modes, xattr e capabilities.
 - **Compressione:** nessuna / lz4 / zstd / gzip (gzip = "modalità compatibilità", si apre ovunque).
@@ -97,7 +97,7 @@ importare i backup esistenti di Neo-Backup e Android-DataBackup così da poter m
   dati e le loro configurazioni) tutto quanto o un sottoalbero che scegli da un albero dei file, con
   ogni file ripristinato al suo proprietario e contesto SELinux originali così che root continui a funzionare. Avanzato, solo ciò che scegli.
 - **Pianificazione + automazione:** job ricorrenti di **backup o ripristino** con bersaglio una singola app, un
-  insieme, o tutte le app, con pruning keep-N, più backup automatico opt-in all'installazione/aggiornamento e un
+  insieme, o tutte le app, per uno o più utenti Android (incluso un profilo di lavoro), con pruning keep-N, più backup automatico opt-in all'installazione/aggiornamento e un
   elenco di app escluse.
 - **Origine di installazione:** le app ripristinate riportano il Play Store come origine di installazione per
   impostazione predefinita (commutabile), un'opzione avanzata opt-in forgia anche il pacchetto e l'origine iniziatori.

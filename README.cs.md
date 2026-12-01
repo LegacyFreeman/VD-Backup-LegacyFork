@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/cs/home-dark.png) | ![Apps](docs/screenshots/cs/apps-dark.png) | ![Schedule](docs/screenshots/cs/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Cíle** | **Nastavení** | **Protokol aktivity** |
 | ![Destinations](docs/screenshots/cs/destinations-dark.png) | ![Settings](docs/screenshots/cs/settings-dark.png) | ![Activity log](docs/screenshots/cs/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ importovat existující zálohy Neo-Backup a Android-DataBackup, abyste mohli p�
 - **Aplikace:** APK (základ + splity), data aplikací (`/data/data`), data chráněná
   zařízením (`/data/user_de`), externí data (`Android/data`), OBB, média.
 - **Systémová/zvláštní data:** oprávnění, AppOps a (volitelně) SSAID, kde to root umožňuje.
-- **Režimy zálohování:** **Full** (přenosný `tar.zst`), **Snapshot** (přírůstkový +
-  verzovaný, přes `restic`) a **Mirror** (synchronizace 1:1, přes `rclone`/`rsync`).
+- **Režimy zálohování:** **Úplná** (přenosný `tar.zst`), **Snímek** (přírůstkový +
+  verzovaný, přes `restic`) a **Zrcadlo** (synchronizace 1:1, přes `rclone`/`rsync`).
 - **Věrné zachování:** kontexty SELinux, uid/gid, režimy, xattr a capabilities.
 - **Komprese:** žádná / lz4 / zstd / gzip (gzip = "režim kompatibility", otevře se kdekoli).
 - **Šifrování:** volitelné a přenosné (`age` + heslo nebo AES-256 zip), nikdy nevázané
@@ -99,7 +99,7 @@ importovat existující zálohy Neo-Backup a Android-DataBackup, abyste mohli p�
   konfigurace) celé, nebo podstrom, který si vyberete ze stromu souborů, přičemž každý soubor se obnoví
   k původnímu vlastníkovi a kontextu SELinux, takže root dál funguje. Pokročilé, jen to, co zvolíte.
 - **Plánování + automatizace:** opakující se úlohy **zálohy nebo obnovy** cílící na jednu
-  aplikaci, sadu nebo všechny aplikace, s prořezáváním keep-N, plus volitelná automatická
+  aplikaci, sadu nebo všechny aplikace, pro jednoho či více uživatelů Androidu (včetně pracovního profilu), s prořezáváním keep-N, plus volitelná automatická
   záloha při instalaci/aktualizaci a seznam vyloučených aplikací.
 - **Zdroj instalace:** obnovené aplikace ve výchozím nastavení hlásí jako zdroj instalace
   Play Store (přepínatelné), pokročilá volitelná možnost také zfalšuje iniciující balíček a zdroj.

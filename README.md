@@ -99,8 +99,8 @@ import existing Neo-Backup and Android-DataBackup backups so you can move over.
   and configs) all of it or a subtree you pick from a file tree, with every file restored to
   its original owner and SELinux context so root keeps working. Advanced, only what you choose.
 - **Scheduling + automation:** recurring **backup or restore** jobs targeting one app, a
-  set, or all apps, with keep-N pruning, plus opt-in auto-backup on install/update and an
-  excluded-apps list.
+  set, or all apps, for one or more Android users (a work profile included), with keep-N
+  pruning, plus opt-in auto-backup on install/update and an excluded-apps list.
 - **Install source:** restored apps report the Play Store as their install source by
   default (toggleable), an advanced opt-in also forges the initiating package and source.
 - **System-app mounting:** mount an installed app as a system app without touching the

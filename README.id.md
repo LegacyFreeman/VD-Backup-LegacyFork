@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/id/home-dark.png) | ![Apps](docs/screenshots/id/apps-dark.png) | ![Schedule](docs/screenshots/id/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Tujuan** | **Pengaturan** | **Log aktivitas** |
 | ![Destinations](docs/screenshots/id/destinations-dark.png) | ![Settings](docs/screenshots/id/settings-dark.png) | ![Activity log](docs/screenshots/id/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ mengimpor cadangan Neo-Backup dan Android-DataBackup yang sudah ada agar Anda bi
 - **Aplikasi:** APK (basis + split), data aplikasi (`/data/data`), data terlindungi perangkat
   (`/data/user_de`), data eksternal (`Android/data`), OBB, media.
 - **Data sistem/khusus:** izin, AppOps, dan (opt-in) SSAID, di mana root mengizinkan.
-- **Mode pencadangan:** **Full** (`tar.zst` portabel), **Snapshot** (inkremental +
-  berversi, via `restic`) dan **Mirror** (sinkronisasi 1:1, via `rclone`/`rsync`).
+- **Mode pencadangan:** **Penuh** (`tar.zst` portabel), **Snapshot** (inkremental +
+  berversi, via `restic`) dan **Cermin** (sinkronisasi 1:1, via `rclone`/`rsync`).
 - **Pelestarian setia:** konteks SELinux, uid/gid, mode, xattr dan kapabilitas.
 - **Kompresi:** tidak ada / lz4 / zstd / gzip (gzip = "mode kompatibilitas", terbuka di mana saja).
 - **Enkripsi:** opsional dan portabel (`age` + frasa sandi, atau zip AES-256), tidak pernah
@@ -97,7 +97,7 @@ mengimpor cadangan Neo-Backup dan Android-DataBackup yang sudah ada agar Anda bi
   konfigurasinya) semuanya atau subpohon yang Anda pilih dari pohon file, dengan setiap file
   direstore ke pemilik dan konteks SELinux aslinya agar root tetap bekerja. Lanjutan, hanya yang Anda pilih.
 - **Penjadwalan + otomasi:** tugas **backup atau restore** berulang yang menargetkan satu aplikasi, sekumpulan,
-  atau semua aplikasi, dengan pemangkasan keep-N, ditambah pencadangan otomatis opt-in saat pemasangan/pembaruan
+  atau semua aplikasi, untuk satu atau beberapa pengguna Android (termasuk profil kerja), dengan pemangkasan keep-N, ditambah pencadangan otomatis opt-in saat pemasangan/pembaruan
   dan daftar aplikasi yang dikecualikan.
 - **Sumber pemasangan:** aplikasi yang dipulihkan melaporkan Play Store sebagai sumber pemasangannya
   secara default (dapat dialihkan), opt-in tingkat lanjut juga memalsukan paket penginisiasi dan sumbernya.

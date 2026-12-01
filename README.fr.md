@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/fr/home-dark.png) | ![Apps](docs/screenshots/fr/apps-dark.png) | ![Schedule](docs/screenshots/fr/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Destinations** | **Paramètres** | **Journal d'activité** |
 | ![Destinations](docs/screenshots/fr/destinations-dark.png) | ![Settings](docs/screenshots/fr/settings-dark.png) | ![Activity log](docs/screenshots/fr/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ importer les sauvegardes existantes de Neo-Backup et d'Android-DataBackup pour q
 - **Applis :** APK (base + splits), données de l'appli (`/data/data`), données protégées par l'appareil
   (`/data/user_de`), données externes (`Android/data`), OBB, médias.
 - **Données système/spéciales :** permissions, AppOps et (en option) SSAID, là où le root l'autorise.
-- **Modes de sauvegarde :** **Full** (`tar.zst` portable), **Snapshot** (incrémental +
-  versionné, via `restic`) et **Mirror** (synchronisation 1:1, via `rclone`/`rsync`).
+- **Modes de sauvegarde :** **Complète** (`tar.zst` portable), **Instantané** (incrémental +
+  versionné, via `restic`) et **Miroir** (synchronisation 1:1, via `rclone`/`rsync`).
 - **Préservation fidèle :** contextes SELinux, uid/gid, modes, xattr et capabilities.
 - **Compression :** aucune / lz4 / zstd / gzip (gzip = "mode compatibilité", s'ouvre partout).
 - **Chiffrement :** optionnel et portable (`age` + phrase secrète, ou zip AES-256), jamais
@@ -100,7 +100,7 @@ importer les sauvegardes existantes de Neo-Backup et d'Android-DataBackup pour q
   fichier étant restauré avec son propriétaire et son contexte SELinux d'origine pour que root continue de
   fonctionner. Avancé, seulement ce que vous choisissez.
 - **Planification + automatisation :** tâches récurrentes de **sauvegarde ou de restauration** ciblant une
-  seule appli, un ensemble, ou toutes les applis, avec élagage keep-N, plus une sauvegarde automatique opt-in à
+  seule appli, un ensemble, ou toutes les applis, pour un ou plusieurs utilisateurs Android (un profil professionnel inclus), avec élagage keep-N, plus une sauvegarde automatique opt-in à
   l'installation/mise à jour et une liste d'applis exclues.
 - **Source d'installation :** les applis restaurées indiquent le Play Store comme source
   d'installation par défaut (désactivable), une option avancée opt-in forge également le paquet et la source à l'origine de l'installation.

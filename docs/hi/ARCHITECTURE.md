@@ -1,3 +1,27 @@
+<!--
+  ======================================================================
+   VD BACKUP  ::  root backup & restore, no grant prompt
+   Full app/data backup & restore as root: KernelSU/APatch/Magisk WebUI.
+
+   Copyright (C) 2026  VD171
+   SPDX-License-Identifier: AGPL-3.0-or-later
+
+   Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+   modified version, even as a service, and you MUST offer its source.
+
+   Site           : https://vd171.ru
+   Site           : https://vd.priv8.ru
+   Source         : https://github.com/VD171/VD-Backup
+   GitHub         : @VD171 https://github.com/VD171
+   XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
+   XDA thread     : https://xdaforums.com/t/VD-Backup.4807267/
+   Telegram       : @VD_Priv8 https://t.me/VD_Priv8
+   Channel        : @Priv8_VD https://t.me/Priv8_VD
+   Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
+   E-mail         : vd.priv8@pm.me
+  ======================================================================
+-->
+
 > **Languages:** [English](../ARCHITECTURE.md) · [العربية](../ar/ARCHITECTURE.md) · [Čeština](../cs/ARCHITECTURE.md) · [Deutsch](../de/ARCHITECTURE.md) · [Español](../es/ARCHITECTURE.md) · [فارسی](../fa/ARCHITECTURE.md) · [Français](../fr/ARCHITECTURE.md) · हिन्दी · [Bahasa Indonesia](../id/ARCHITECTURE.md) · [Italiano](../it/ARCHITECTURE.md) · [日本語](../ja/ARCHITECTURE.md) · [한국어](../ko/ARCHITECTURE.md) · [Nederlands](../nl/ARCHITECTURE.md) · [Polski](../pl/ARCHITECTURE.md) · [Português](../pt/ARCHITECTURE.md) · [Русский](../ru/ARCHITECTURE.md) · [Svenska](../sv/ARCHITECTURE.md) · [ไทย](../th/ARCHITECTURE.md) · [Türkçe](../tr/ARCHITECTURE.md) · [Українська](../uk/ARCHITECTURE.md) · [Tiếng Việt](../vi/ARCHITECTURE.md) · [中文](../zh/ARCHITECTURE.md)
 
 ---
@@ -77,7 +101,7 @@ VDBackup एक root WebUI मॉड्यूल है। इसकी ती�
   पासफ़्रेज़ से `manifest.full.age` में एन्क्रिप्ट किया जाता है, इसलिए एक बैकअप उसके लिए कोई मेटाडेटा
   (अनुमतियाँ, ऐप लेबल, आकार, फ़ाइल सूची) लीक नहीं करता जिसके पास केवल फ़ाइलें हैं; `manifest.json`
   एक छोटे non-sensitive marker के रूप में बना रहता है ताकि हर "यहाँ एक बैकअप रहता है" पथ अब भी काम करे।
-  एक छोटा listing stub दो बार रखा जाता है - एक device key से एन्क्रिप्ट किया गया (WebUI पासफ़्रेज़ के बिना
+  एक छोटा listing stub दो बार रखा जाता है, एक device key से एन्क्रिप्ट किया गया (WebUI पासफ़्रेज़ के बिना
   तेज़ी से सूचीबद्ध करता है) और पासफ़्रेज़ से (किसी दूसरे डिवाइस पर ले जाया गया बैकअप वहाँ सूचीयोग्य बना रहता है)।
   डायरेक्टरी अपना `<package>/<timestamp>` नाम रखती है, इसलिए पैकेज वह एकमात्र चीज़ है जो पथ अब भी उजागर करता है;
   बाकी सब कुछ सील किया गया है।

@@ -332,7 +332,7 @@ button { cursor: pointer; font-family: inherit; }
 .op-card.collapsed .op-sub { display: none; }
 .op-card.collapsed .op-cancel { flex: none; margin-top: 0; padding: 2px 9px; font-size: 0; line-height: 1; }
 .op-card.collapsed .op-cancel::after { content: "\00d7"; font-size: 18px; }
-/* #5: the per-app failure list on a partial batch (which apps failed + why). */
+/* the per-app failure list on a partial batch (which apps failed + why). */
 .op-skipped { margin-top: 6px; font-size: 12px; color: var(--muted); }
 .op-failed { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; max-height: 40vh; overflow-y: auto; }
 .op-failed-h { font-size: 13px; font-weight: 650; color: var(--muted); margin-bottom: 6px; }
@@ -573,7 +573,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .banner .banner-x:active { transform: scale(.92); }
 
 /* ---- UI density / scale (Settings): scales the key metrics proportionally so
-   the interface fits denser or larger screens (closes issue #1). Default keeps
+   the interface fits denser or larger screens. Default keeps
    the current look exactly; Compact ~0.82x, Large ~1.15x. Accessibility floor:
    Compact tap targets stay >= 40px and text legible; focus rings are untouched.
    Density is theme-independent, so it overrides the sizing tokens here, never in
@@ -762,7 +762,7 @@ input[type="checkbox"].switch:focus-visible { outline: 2px solid var(--accent); 
 .adb-busy { color: var(--faint); font-size: .85em; padding: 8px 12px; }
 
 /* collapsible group (shared primitive): a section-head that toggles its content.
-   Native <details>/<summary> - keyboard + screen-reader support for free, RTL-safe. */
+   Native <details>/<summary>, keyboard + screen-reader support for free, RTL-safe. */
 details.grp { margin: 10px 0; }
 summary.section-head { cursor: pointer; list-style: none; margin: 0;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
@@ -772,7 +772,7 @@ summary.section-head:hover { background: var(--surface-2); border-color: var(--l
 summary.section-head:active,
 details.grp[open] > summary.section-head { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 details.grp[open] > summary.section-head { margin-bottom: 10px; }
-/* chevron in its own rounded box at the trailing edge - a clear "tap to expand" affordance */
+/* chevron in its own rounded box at the trailing edge, a clear "tap to expand" affordance */
 summary.section-head::after { content: "\25BC"; margin-inline-start: auto; flex: none;
   width: 26px; height: 26px; display: grid; place-items: center; font-size: 11px;
   border-radius: var(--r-sm); background: var(--bg-2); border: 1px solid var(--line); color: var(--muted);

@@ -47,7 +47,7 @@ local_dest_roots() {
   done
 }
 backup_roots() { printf '%s\n' "$(bdir "$1")"; local_dest_roots; }   # <user>; one backup root per line
-# Echo the backup root a ref sits under - the internal store or a configured local destination -
+# Echo the backup root a ref sits under, the internal store or a configured local destination -
 # or nothing if the ref is under no known root. `..` is refused first, so a ref can never traverse
 # out of its root. Used to scope delete and to validate backup-info. Space-safe (read -r).
 ref_root() {   # <ref>
@@ -122,7 +122,7 @@ JQ="$(command -v "$BIN/jq" 2>/dev/null || echo jq)"
 # listing fields in a device-key stub, so the WebUI lists fast WITHOUT the passphrase while an
 # attacker holding only the files sees neither. If the device key cannot open the stub (a backup
 # moved here from another device), fall back to a "locked" shape: the package from the path (the one
-# residual), no label/icon - it still restores with the passphrase. Echoes one compact JSON object:
+# residual), no label/icon, it still restores with the passphrase. Echoes one compact JSON object:
 # {package,label,icon,versionName,versionCode,created_at,mode,types,encrypted,locked}.
 backup_listing() {
   _bl_ref="$1"; _bl_m="$_bl_ref/manifest.json"
@@ -156,7 +156,7 @@ dec_mani_pw() {   # <passphrase> <age-file> ; decrypts to a temp file, echoes it
   printf '%s\n' "$1" | AGE_BIN="$BIN/age" AGE_IN="$2" AGE_OUT="$_dpw" "$SCRIPTB" -qec 'exec "$AGE_BIN" -d -o "$AGE_OUT" "$AGE_IN"' /dev/null >/dev/null 2>&1
   [ -s "$_dpw" ] && printf '%s' "$_dpw" || { rm -f "$_dpw"; return 1; }
 }
-# Listing metadata for a special/path/adb backup dir (like backup_listing, but generic - these
+# Listing metadata for a special/path/adb backup dir (like backup_listing, but generic, these
 # have no app label/icon). Plaintext -> the manifest; encrypted -> the device-key stub (fast, no
 # passphrase); moved here from another device -> the thin marker + locked:true (fields stay hidden).
 read_meta() {
@@ -376,9 +376,9 @@ auto_backup_scan() {                              # <jq> <now>; echoes the detac
 
 # resolve a schedule job's target packages: explicit list (.packages), single (.package),
 # or every user-3 app (.all), always minus the blocklist. Echoes one package per line.
-job_targets() {                                   # <jq> <jobfile>
-  _jq="$1"; _jf="$2"
-  _ju="$("$_jq" -r '.user // 0' "$_jf" 2>/dev/null)"; case "$_ju" in ''|*[!0-9]*) _ju=0 ;; esac
+job_targets() {                                   # <jq> <jobfile> [user]
+  _jq="$1"; _jf="$2"; _ju="$3"
+  [ -n "$_ju" ] || _ju="$("$_jq" -r '.user // 0' "$_jf" 2>/dev/null)"; case "$_ju" in ''|*[!0-9]*) _ju=0 ;; esac
   if [ "$("$_jq" -r '.all // false' "$_jf" 2>/dev/null)" = true ]; then
     pm list packages -3 --user "$_ju" 2>/dev/null | sed 's/^package://'
   else
@@ -388,6 +388,24 @@ job_targets() {                                   # <jq> <jobfile>
     "$_jq" -e --arg p "$_p" '((.blocklist // []) | index($p)) != null' "$STATE/config.json" >/dev/null 2>&1 && continue
     printf '%s\n' "$_p"
   done
+}
+
+# Resolve a scheduled job's target users. ".users":"all" expands to every present user id at run
+# time, so a work profile added after the job was saved is still covered; an array of ids uses
+# exactly those; a job with neither falls back to the legacy single .user (default 0). The tick
+# runs one backup per resolved user, so a job can cover the owner and a work profile together.
+job_users() {                                     # <jq> <jobfile>
+  _jq="$1"; _jf="$2"
+  _present="$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p')"
+  _um="$("$_jq" -r 'if (.users=="all") then "all" elif ((.users|type)=="array") then "list" else "legacy" end' "$_jf" 2>/dev/null)"
+  case "$_um" in
+    all)  _raw="$_present" ;;
+    list) _raw="$("$_jq" -r '.users[]? | select((type=="number") or ((type=="string") and test("^[0-9]+$"))) | tostring' "$_jf" 2>/dev/null)" ;;
+    *)    _raw="$("$_jq" -r '(.user // 0) | tostring' "$_jf" 2>/dev/null)" ;;
+  esac
+  # keep only users that exist right now, so a wrong or not-yet-created id (e.g. a work profile added
+  # later) never launches a doomed backup; when none exist the tick just retries on a later heartbeat.
+  for _u in $_raw; do printf '%s\n' "$_present" | grep -qxF "$_u" && printf '%s\n' "$_u"; done
 }
 # newest backup ref (dir holding manifest.json) for a package, for restore jobs
 latest_ref() {                                    # <user> <pkg>
@@ -487,7 +505,7 @@ case "$verb" in
   boot-sweep)
     # Reap backup leftovers from an UNCATCHABLE kill (watchdog kill -9 / LMK / OOM),
     # which no in-process EXIT trap can clean. BOOT-ONLY (called from service.sh), so it never
-    # races a detached backup in progress - unlike sanitize, which also runs on WebUI load. Drops
+    # races a detached backup in progress, unlike sanitize, which also runs on WebUI load. Drops
     # the remote-only build staging wholesale, then reaps partial op dirs: a completed backup
     # always has manifest.json, and the op-dir name is VDBackup's own <TS>_<VC> (never a user dir).
     JQ="$(command -v "$BIN/jq" 2>/dev/null || echo jq)"
@@ -671,7 +689,7 @@ case "$verb" in
     done
     printf '}}\n' ;;
 
-  backup|backup-batch|restore|restore-batch|import|special-backup|special-restore|cloud-fetch|path-backup|path-restore|adb-backup|adb-restore|config-export|config-import|telegram-pull|rclone-pull|gdrive-pull)
+  backup|backup-batch|restore|restore-batch|import|special-backup|special-restore|cloud-fetch|path-backup|path-restore|adb-backup|adb-restore|config-export|config-import|telegram-pull|rclone-pull|gdrive-pull|install-source)
     opid="$(new_opid)"
     detach "$opid" "$verb" "$ARGS_B64"
     ok "\"opid\":\"$opid\"" ;;
@@ -812,9 +830,9 @@ case "$verb" in
     ok '"wiped":true' ;;
 
   reset-data)
-    # Scoped self-reset to start fresh. DESTRUCTIVE - the WebUI gates it behind an explicit
+    # Scoped self-reset to start fresh. DESTRUCTIVE, the WebUI gates it behind an explicit
     # confirm. Only ever touches this module's own state ($STATE), its credentials ($SECRETS) and
-    # the backup roots (each guarded to a */VDBackup or */vdbackup path) - never anything else and
+    # the backup roots (each guarded to a */VDBackup or */vdbackup path), never anything else and
     # never a cloud remote. ARGS: {config:bool, backups:bool}; either/both.
     JQ="$(command -v "$BIN/jq" 2>/dev/null || echo jq)"
     _j="$(printf '%s' "$ARGS_B64" | base64 -d 2>/dev/null)"
@@ -823,7 +841,7 @@ case "$verb" in
     _did=""
     if [ "$_rb" = true ]; then
       # collect every backup root FIRST (local_dest_roots reads $STATE/dests, which a config reset
-      # below would remove), then delete each - guarded so only a VDBackup/vdbackup dir is ever hit.
+      # below would remove), then delete each, guarded so only a VDBackup/vdbackup dir is ever hit.
       { for _u in $(ls -d /data/media/[0-9]* 2>/dev/null | sed 's|.*/||'); do bdir "$_u"; done; local_dest_roots; } \
         | while IFS= read -r _r; do
             [ -n "$_r" ] || continue
@@ -1049,7 +1067,7 @@ case "$verb" in
       _pin=false; [ -f "$ref/.pinned" ] && _pin=true   # pinned backups are exempt from retention (#pin)
       # Pull the listing fields from the plaintext manifest OR, for an encrypted backup, from
       # the device-key stub (fast, no passphrase); locked:true marks one whose stub this device
-      # cannot open (moved from elsewhere) - still restorable with the passphrase.
+      # cannot open (moved from elsewhere), still restorable with the passphrase.
       printf '%s' "$(backup_listing "$ref")" | "$JQ" -c --arg ref "$ref" --argjson hasapk "$_hasapk" --argjson nt "$_nt" --argjson pin "$_pin" \
         '{ref:$ref, package:.package, label:.label, versionName:.versionName,
           versionCode:.versionCode, created_at:.created_at, mode:.mode,
@@ -1060,11 +1078,11 @@ case "$verb" in
 $(backup_roots "$_u")
 EOF
     # Mirror backups: a Mirror keeps ONE live copy per app under
-    # <backups_dir>/.mirror/vdbackup/<pkg>/{component,meta.json} - no <TS_VC> level and no
+    # <backups_dir>/.mirror/vdbackup/<pkg>/{component,meta.json}, no <TS_VC> level and no
     # manifest.json, so the loop above (keyed on manifest.json) never lists them. Surface each as
     # a single mode:"mirror" entry. Restore resolves a mirror by dest+package (do_restore_mirror),
     # not by ref, so dest is the default local store. A mirror's meta.json is framework state,
-    # not a manifest, so there is no versionCode/label - the UI falls back to the package name;
+    # not a manifest, so there is no versionCode/label, the UI falls back to the package name;
     # created_at is the dir mtime (ms, so the frontend's shortDate parses it like a full backup).
     _mroot="$(bdir "$_u")/.mirror/vdbackup"
     for _md in "$_mroot"/${pkg:-*}/.; do
@@ -1115,7 +1133,7 @@ EOF
     printf '{"ok":true,"pinned":%s}\n' "$_pin" ;;
 
   pass-set-global)
-    # Store or clear the global default passphrase (root-only, CE, 0600). Write-only - the value
+    # Store or clear the global default passphrase (root-only, CE, 0600). Write-only, the value
     # is never returned; the UI only learns whether one is set.
     _pw="$(printf '%s' "$ARGS_B64" | base64 -d 2>/dev/null | "$JQ" -r '.password // ""' 2>/dev/null)"
     secrets_init 2>/dev/null; mkdir -p "$SECRETS/creds" 2>/dev/null
@@ -1345,7 +1363,7 @@ EOF
     _force="$(printf '%s' "$_a" | "$JQ" -r '.force // false' 2>/dev/null)"
     case "$id" in ""|*/*) err ERR_DEST_ID "invalid id" ;; *)
       # A local dest is authoritative for its backups: deleting its config would orphan
-      # any app backup living under it - it drops out of list/restore/delete and no internal copy is
+      # any app backup living under it, it drops out of list/restore/delete and no internal copy is
       # left. Refuse while such backups exist, unless force:true, so the user moves/deletes them
       # first. (Path backups keep an internal copy, and `*` skips the dotted .paths dir, so they do
       # not count.)
@@ -1465,7 +1483,7 @@ EOF
       telegram) _tgb="$(command -v "$BIN/mtproto-store" 2>/dev/null || command -v "$STATE/bin/mtproto-store" 2>/dev/null || echo mtproto-store)"
         _o="$(MTPROTO_STORE_TAG=VDB MTPROTO_STORE_STATE="$SECRETS/telegram" "$_tgb" check-auth 2>/dev/null)"
         { [ -n "$_o" ] && printf '%s' "$_o" | "$JQ" -e '.is_auth==true' >/dev/null 2>&1; } && ok '"reachable":true' \
-          || err ERR_DEST_AUTH "Telegram not signed in - open the Telegram login and sign in first" ;;
+          || err ERR_DEST_AUTH "Telegram not signed in, open the Telegram login and sign in first" ;;
       *) err ERR_DEST_TYPE "unknown type" ;;
     esac ;;
 
@@ -1496,7 +1514,8 @@ EOF
       | (if has("require_wifi")     then .require_wifi     = (.require_wifi == true)     else . end)
       | (if has("require_charging") then .require_charging = (.require_charging == true) else . end)
       | (if (has("min_battery") and ((.min_battery|type) == "string")) then .min_battery = ((.min_battery|tonumber?) // .min_battery) else . end)
-      | (if has("days") then .days = ((.days // []) | map(if type == "string" then (tonumber? // empty) else . end)) else . end)' > "$tmp" 2>/dev/null \
+      | (if has("days") then .days = ((.days // []) | map(if type == "string" then (tonumber? // empty) else . end)) else . end)
+      | (if has("users") then (if (.users == "all") then .users = "all" elif ((.users | type) == "array") then .users = ((.users) | map(if ((type == "string") and test("^[0-9]+$")) then tonumber elif (type == "number") then . else empty end)) else del(.users) end) else . end)' > "$tmp" 2>/dev/null \
       && mv "$tmp" "$STATE/jobs/$id.json" && chmod 600 "$STATE/jobs/$id.json" \
       && "$JQ" -c '{ok:true,job:.}' "$STATE/jobs/$id.json" \
       || { rm -f "$tmp"; err ERR_JOB_WRITE "could not store job"; } ;;
@@ -1558,41 +1577,46 @@ EOF
       # minimal thermal safety: never launch a scheduled op while critically hot
       if sched_too_hot; then gate_skip thermal; continue; fi
       action="$("$JQ" -r '.action // "backup"' "$f" 2>/dev/null)"
-      juser="$("$JQ" -r '.user // 0' "$f" 2>/dev/null)"; case "$juser" in ''|*[!0-9]*) juser=0 ;; esac
       jmode="$("$JQ" -r '.mode // "full"' "$f" 2>/dev/null)"
       jdest="$("$JQ" -r '.dest // "local"' "$f" 2>/dev/null)"
       jref="$("$JQ" -r '.ref // empty' "$f" 2>/dev/null)"
-      fired=0; items=""
-      # resolve this job's target packages (single / list / all, minus blocklist) and launch ONE
-      # detached batch op for the job: backup-batch of the packages, or restore-batch of each
-      # one's latest backup. The worker runs them in sequence and prunes each app to <keep>
-      # after its backup succeeds.
-      launchn=$(( launchn + 1 )); opid="$(new_opid)-$launchn"
-      for pkg in $(job_targets "$JQ" "$f"); do
+      # resolve this job's target users ("all" / explicit list / legacy single) and launch ONE
+      # detached batch op PER user: backup-batch of that user's packages, or restore-batch of each
+      # one's latest backup for that user. The worker runs them in sequence and prunes each app to
+      # <keep> after its backup succeeds, so one schedule can cover the owner and a work profile.
+      anyfired=0
+      for juser in $(job_users "$JQ" "$f"); do
+        case "$juser" in ''|*[!0-9]*) continue ;; esac
+        fired=0; items=""
+        launchn=$(( launchn + 1 )); opid="$(new_opid)-$launchn"
+        for pkg in $(job_targets "$JQ" "$f" "$juser"); do
+          if [ "$action" = restore ]; then
+            ref="$jref"; [ -n "$ref" ] || ref="$(latest_ref "$juser" "$pkg")"
+            [ -n "$ref" ] || continue   # nothing to restore for this pkg
+            printf '%s' "$items" | grep -qxF -- "$ref" && continue   # a pinned .ref is restored once
+            items="$items$ref
+"
+          else
+            items="$items$pkg
+"
+          fi
+          fired=1
+          RAN="$RAN$("$JQ" -cn --arg id "$id" --arg opid "$opid" --arg pkg "$pkg" --arg a "$action" --argjson u "$juser" '{id:$id,opid:$opid,package:$pkg,action:$a,user:$u}'),"
+          printf '{"ts":"%s","op":"scheduler-run","id":"%s","opid":"%s","user":%s,"package":"%s","action":"%s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(jstr "$id")" "$(jstr "$opid")" "$juser" "$(jstr "$pkg")" "$(jstr "$action")" >> "$LOGS/audit.jsonl"
+        done
+        [ "$fired" = 1 ] || continue   # this user had no target resolved: try the next user
+        anyfired=1
         if [ "$action" = restore ]; then
-          ref="$jref"; [ -n "$ref" ] || ref="$(latest_ref "$juser" "$pkg")"
-          [ -n "$ref" ] || continue   # nothing to restore for this pkg
-          printf '%s' "$items" | grep -qxF -- "$ref" && continue   # a pinned .ref is restored once
-          items="$items$ref
-"
+          argj="$(printf '%s' "$items" | "$JQ" -R -s -c '{refs:(split("\n")|map(select(length>0)))}')"
+          detach "$opid" restore-batch "$(printf '%s' "$argj" | base64 | tr -d '\n')"
         else
-          items="$items$pkg
-"
+          argj="$(printf '%s' "$items" | "$JQ" -R -s -c --argjson u "$juser" --arg m "$jmode" --arg d "$jdest" --argjson k "$keep" \
+            '{packages:(split("\n")|map(select(length>0))),user:$u,mode:$m,dest:$d,items:["apk","data","data_de","obb","external","media"],sched:true,keep:$k}')"
+          detach "$opid" backup-batch "$(printf '%s' "$argj" | base64 | tr -d '\n')"
         fi
-        fired=1
-        RAN="$RAN$("$JQ" -cn --arg id "$id" --arg opid "$opid" --arg pkg "$pkg" --arg a "$action" '{id:$id,opid:$opid,package:$pkg,action:$a}'),"
-        printf '{"ts":"%s","op":"scheduler-run","id":"%s","opid":"%s","package":"%s","action":"%s"}\n' \
-          "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(jstr "$id")" "$(jstr "$opid")" "$(jstr "$pkg")" "$(jstr "$action")" >> "$LOGS/audit.jsonl"
       done
-      [ "$fired" = 1 ] || continue   # due but no target resolved: do not stamp, retry next tick
-      if [ "$action" = restore ]; then
-        argj="$(printf '%s' "$items" | "$JQ" -R -s -c '{refs:(split("\n")|map(select(length>0)))}')"
-        detach "$opid" restore-batch "$(printf '%s' "$argj" | base64 | tr -d '\n')"
-      else
-        argj="$(printf '%s' "$items" | "$JQ" -R -s -c --argjson u "$juser" --arg m "$jmode" --arg d "$jdest" --argjson k "$keep" \
-          '{packages:(split("\n")|map(select(length>0))),user:$u,mode:$m,dest:$d,items:["apk","data","data_de","obb","external","media"],sched:true,keep:$k}')"
-        detach "$opid" backup-batch "$(printf '%s' "$argj" | base64 | tr -d '\n')"
-      fi
+      [ "$anyfired" = 1 ] || continue   # due but nothing fired for any user: do not stamp, retry next tick
       tmp="$STATE/jobs/.$id.tmp"
       "$JQ" --argjson now "$now" '.last_run=$now' "$f" > "$tmp" 2>/dev/null && mv "$tmp" "$f" && chmod 600 "$f"
     done
@@ -1677,6 +1701,37 @@ EOF
     "$JQ" -nc --argjson nomount "$nomount" --argjson nm "$nm" --argjson ksu "$ksu" --argjson live "$live" \
       '{ok:true,nomount:$nomount,nm:$nm,ksu:$ksu,live_capable:$live}' ;;
 
+  install-source-status)
+    # Read-only check: report an app's live install source and whether it is a tell (a
+    # system app, mounted by us or genuinely preinstalled, that still carries a store
+    # installer or initiator). The source lives at the global <package> level, so it is
+    # the same for every user. Reflects the LIVE packages.xml, so a pending clear reads
+    # as a tell until the next reboot applies it.
+    JQ="$(command -v "$BIN/jq" 2>/dev/null || echo jq)"
+    pkg="$(printf '%s' "$ARGS_B64" | base64 -d 2>/dev/null | "$JQ" -r '.package // empty' 2>/dev/null)"
+    valid_pkg "$pkg" || { err ERR_BAD_PKG "invalid package"; exit 0; }
+    # decode packages.xml the way the worker does: reset PATH and clear LD_LIBRARY_PATH so
+    # the abx2xml shell script resolves its own helpers from /system, not the bundled bin,
+    # and write to a file (not stdout). Fall back to the raw file if it is plain XML.
+    _ist="$STATE/staging/is-status.$$"; mkdir -p "$STATE/staging" 2>/dev/null
+    /system/bin/env -u LD_LIBRARY_PATH -u LD_PRELOAD PATH=/system/bin:/system_ext/bin:/vendor/bin:/product/bin \
+      /system/bin/abx2xml /data/system/packages.xml "$_ist" 2>/dev/null
+    _issrc="$_ist"; [ -s "$_ist" ] || _issrc=/data/system/packages.xml
+    tag="$(grep -oE "<package name=\"$pkg\"[^>]*" "$_issrc" 2>/dev/null | head -1)"
+    rm -f "$_ist"
+    inst="$(printf '%s' "$tag" | sed -n 's/.* installer="\([^"]*\)".*/\1/p')"
+    init="$(printf '%s' "$tag" | sed -n 's/.* installInitiator="\([^"]*\)".*/\1/p')"
+    orig="$(printf '%s' "$tag" | sed -n 's/.* installOriginator="\([^"]*\)".*/\1/p')"
+    psrc="$(printf '%s' "$tag" | sed -n 's/.* packageSource="\([^"]*\)".*/\1/p')"
+    mounted=false
+    { [ -e "/data/adb/modules/vdbackup_sysmount/system/app/$pkg" ] || [ -e "/data/adb/modules/vdbackup_sysmount/system/priv-app/$pkg" ]; } && mounted=true
+    sys=false; pm path "$pkg" 2>/dev/null | sed -n 's/^package://p' | grep -qE '^/(system|product|system_ext|vendor)/' && sys=true
+    tell=false
+    if [ "$mounted" = true ] || [ "$sys" = true ]; then { [ -n "$inst" ] || [ -n "$init" ]; } && tell=true; fi
+    "$JQ" -nc --arg pkg "$pkg" --arg inst "$inst" --arg init "$init" --arg orig "$orig" --arg psrc "$psrc" \
+      --argjson mounted "$mounted" --argjson sys "$sys" --argjson tell "$tell" \
+      '{ok:true,package:$pkg,installer:$inst,initiating:$init,originating:$orig,package_source:$psrc,system_mounted:$mounted,system:$sys,is_tell:$tell}' ;;
+
   sysmount-add)
     # mount an installed app's APK(s) as a system app via a VDBackup-owned overlay
     # sub-module (never touches the real /system partition). Copies from the live
@@ -1706,6 +1761,22 @@ EOF
     pm path "$pkg" 2>/dev/null | sed -n 's/^package://p' | grep '/split_' | while IFS= read -r sp; do
       [ -f "$sp" ] && cp -f "$sp" "$dir/$(basename "$sp")" 2>/dev/null
     done
+    # a privileged app must have its privileged permissions allowlisted, or the platform
+    # denies them (and logs them under ro.control_privapp_permissions=enforce). Emit the
+    # allowlist from the app's own requested permissions into the mounted /system. Any
+    # non-privileged entry is ignored by the platform, so listing them all is safe and
+    # keeps the privileged ones granted. Applies at the next reboot with the mount.
+    _ppn=0
+    if [ "$priv" = true ]; then
+      pdir="$MM/system/etc/permissions"; mkdir -p "$pdir"
+      _ppf="$pdir/privapp-permissions-$pkg.xml"
+      { printf '<?xml version="1.0" encoding="utf-8"?>\n<permissions>\n    <privapp-permissions package="%s">\n' "$pkg"
+        dumpsys package "$pkg" 2>/dev/null | sed -n '/requested permissions:/,/^ *[A-Za-z][^:]*:$/p' \
+          | grep -oE '[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+){2,}' | sort -u \
+          | while IFS= read -r _perm; do printf '        <permission name="%s"/>\n' "$_perm"; done
+        printf '    </privapp-permissions>\n</permissions>\n'; } > "$_ppf"
+      _ppn="$(grep -c '<permission ' "$_ppf" 2>/dev/null)"; case "$_ppn" in ''|*[!0-9]*) _ppn=0 ;; esac
+    fi
     chmod 0755 "$MM" "$MM/system" "$MM/system/$sub" "$dir" 2>/dev/null
     chmod 0644 "$dir"/*.apk 2>/dev/null
     find "$MM" -exec chown 0:0 {} + 2>/dev/null; restorecon -R "$MM" 2>/dev/null
@@ -1722,10 +1793,15 @@ EOF
       done
       [ "$ok" = 1 ] && live=true
     fi
-    printf '{"ts":"%s","op":"sysmount-add","package":"%s","priv":%s,"live":%s}\n' \
-      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(jstr "$pkg")" "$priv" "$live" >> "$LOGS/audit.jsonl"
-    "$JQ" -nc --arg pkg "$pkg" --arg sub "$sub" --argjson live "$live" \
-      '{ok:true,package:$pkg,location:("/system/"+$sub+"/"+$pkg),live:$live,reboot_needed:($live|not)}' ;;
+    # a genuine system app has no store install source; a Play installer on a /system
+    # app is a stealth tell, so clear the install source to match the real ones.
+    # Detached, applies after the next reboot like the mount itself.
+    isopid="$(new_opid)"
+    detach "$isopid" install-source "$(printf '{"package":"%s","mode":"clear"}' "$pkg" | base64 | tr -d '\n')"
+    printf '{"ts":"%s","op":"sysmount-add","package":"%s","priv":%s,"live":%s,"privapp_perms":%s}\n' \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(jstr "$pkg")" "$priv" "$live" "${_ppn:-0}" >> "$LOGS/audit.jsonl"
+    "$JQ" -nc --arg pkg "$pkg" --arg sub "$sub" --argjson live "$live" --arg iso "$isopid" --argjson pp "${_ppn:-0}" \
+      '{ok:true,package:$pkg,location:("/system/"+$sub+"/"+$pkg),live:$live,reboot_needed:($live|not),install_source:"cleared",install_source_opid:$iso,privapp_perms:$pp}' ;;
 
   sysmount-list)
     JQ="$(command -v "$BIN/jq" 2>/dev/null || echo jq)"
@@ -1790,9 +1866,11 @@ EOF
     printf ']}\n' ;;
 
   log-export)
-    # bundle the activity log plus a short build/device header into one user-visible
-    # text file under the backups dir, so a user can attach it to a bug report. The
-    # path is returned for the UI to show. No secrets: audit.jsonl holds op metadata.
+    # bundle the activity log, the per-operation logs and a short build/device header
+    # into one user-visible text file under the backups dir, so a user can attach it to
+    # a bug report. The path is returned for the UI to show. No secrets: audit.jsonl
+    # holds op metadata and the op logs are the worker's own stdout/stderr (passwords
+    # are never passed on the command line or logged).
     JQ="$(command -v "$BIN/jq" 2>/dev/null || echo jq)"
     u="$(printf '%s' "$ARGS_B64" | base64 -d 2>/dev/null | "$JQ" -r '.user // 0' 2>/dev/null)"
     case "$u" in ''|*[!0-9]*) u=0 ;; esac
@@ -1804,8 +1882,37 @@ EOF
       echo "device:      $(getprop ro.product.device) / Android $(getprop ro.build.version.release) (sdk $(getprop ro.build.version.sdk)) / $(getprop ro.product.cpu.abi)"
       echo "fingerprint: $(getprop ro.build.fingerprint)"
       echo "exported:    $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-      echo "-------------------- audit.jsonl --------------------"
-      [ -f "$LOGS/audit.jsonl" ] && cat "$LOGS/audit.jsonl"
+      echo "For a bug report. App names, destinations and file paths are redacted, so it"
+      echo "is safe to share; still review it before posting it publicly."
+      echo "-------------------- recent activity (last 200 entries, redacted) --------------------"
+      # structured, so redact the identifying fields (which app, which destination, which
+      # remote path) and keep the debug signal (operation, error code, timing, opid).
+      [ -f "$LOGS/audit.jsonl" ] && tail -n 200 "$LOGS/audit.jsonl" | "$JQ" -c '
+          (if has("package") then .package="[app]" else . end)
+          | (if has("pkg") then .pkg="[app]" else . end)
+          | (if has("ref") then .ref="[backup]" else . end)
+          | (if has("dest") then .dest="[dest]" else . end)
+          | (if has("rref") then .rref="[remote]" else . end)
+          | (if has("folder") then .folder="[folder]" else . end)
+          | (if has("detail") then .detail="[redacted]" else . end)
+          | (if has("scope") then .scope="[scope]" else . end)
+          | (if has("item") then .item="[item]" else . end)
+          | (if has("id") then .id=(.id|gsub("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+";"[app]")) else . end)
+        ' 2>/dev/null
+      echo ""
+      echo "-------------------- recent operation logs (redacted) --------------------"
+      # the per-op stdout/stderr holds a failure's real cause; strip the app-identifying
+      # paths and package-shaped tokens, keep the error text.
+      for _lf in $(ls -1t "$LOGS"/op-*.out 2>/dev/null | head -n 20); do
+        [ -s "$_lf" ] || continue
+        echo ""; echo "===== $(basename "$_lf")  $(stat -c '%y' "$_lf" 2>/dev/null) ====="
+        tail -c 65536 "$_lf" | sed -E 's#/data/(data|user|user_de|media|app|misc_ce|misc_de|system)/[0-9]*/?[A-Za-z0-9._@+-]+#/data/\1/[app]#g; s#[a-z][a-z0-9_]*(\.[a-z0-9_]+){2,}#[app]#g'
+      done
+      echo ""
+      echo "-------------------- recent progress snapshots (redacted) --------------------"
+      for _pf in $(ls -1t "$LOGS"/progress-op-*.json 2>/dev/null | head -n 10); do
+        echo "$(basename "$_pf"): $(cat "$_pf" 2>/dev/null | "$JQ" -c 'if has("item") then .item="[item]" else . end | if has("cur") then .cur="[item]" else . end' 2>/dev/null)"
+      done
     } > "$out" 2>/dev/null
     _mo="$(stat -c '%u:%g' "/data/media/$u" 2>/dev/null)"
     case "$_mo" in *[0-9]:*[0-9]) chown "$_mo" "$out" 2>/dev/null ;; esac

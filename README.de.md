@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/de/home-dark.png) | ![Apps](docs/screenshots/de/apps-dark.png) | ![Schedule](docs/screenshots/de/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Ziele** | **Einstellungen** | **Aktivitätsprotokoll** |
 | ![Destinations](docs/screenshots/de/destinations-dark.png) | ![Settings](docs/screenshots/de/settings-dark.png) | ![Activity log](docs/screenshots/de/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ vorhandene Backups von Neo-Backup und Android-DataBackup importieren, damit du u
 - **Apps:** APK (Basis + Splits), App-Daten (`/data/data`), gerätegeschützte Daten
   (`/data/user_de`), externe Daten (`Android/data`), OBB, Medien.
 - **System-/Spezialdaten:** Berechtigungen, AppOps und (opt-in) SSAID, wo root es erlaubt.
-- **Backup-Modi:** **Full** (portables `tar.zst`), **Snapshot** (inkrementell +
-  versioniert, über `restic`) und **Mirror** (1:1-Synchronisierung, über `rclone`/`rsync`).
+- **Backup-Modi:** **Voll** (portables `tar.zst`), **Snapshot** (inkrementell +
+  versioniert, über `restic`) und **Spiegel** (1:1-Synchronisierung, über `rclone`/`rsync`).
 - **Originalgetreue Bewahrung:** SELinux-Kontexte, uid/gid, modes, xattr und capabilities.
 - **Komprimierung:** keine / lz4 / zstd / gzip (gzip = "Kompatibilitätsmodus", öffnet sich überall).
 - **Verschlüsselung:** optional und portabel (`age` + Passphrase oder AES-256-Zip), nie
@@ -99,7 +99,7 @@ vorhandene Backups von Neo-Backup und Android-DataBackup importieren, damit du u
   Datei mit ihrem ursprünglichen Eigentümer und SELinux-Kontext wiederhergestellt wird, sodass root
   weiter funktioniert. Fortgeschritten, nur was du auswählst.
 - **Zeitplanung + Automatisierung:** wiederkehrende **Backup- oder Wiederherstellungs**-Jobs,
-  die auf eine App, einen Satz oder alle Apps zielen, mit keep-N-Bereinigung, dazu
+  die auf eine App, einen Satz oder alle Apps zielen, für einen oder mehrere Android-Nutzer (ein Arbeitsprofil eingeschlossen), mit keep-N-Bereinigung, dazu
   opt-in-Auto-Backup bei Installation/Update und eine Liste ausgeschlossener Apps.
 - **Installationsquelle:** wiederhergestellte Apps melden standardmäßig den Play Store als ihre
   Installationsquelle (umschaltbar), ein erweitertes Opt-in fälscht zusätzlich das initiierende

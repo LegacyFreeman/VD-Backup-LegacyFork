@@ -1,3 +1,27 @@
+<!--
+  ======================================================================
+   VD BACKUP  ::  root backup & restore, no grant prompt
+   Full app/data backup & restore as root: KernelSU/APatch/Magisk WebUI.
+
+   Copyright (C) 2026  VD171
+   SPDX-License-Identifier: AGPL-3.0-or-later
+
+   Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+   modified version, even as a service, and you MUST offer its source.
+
+   Site           : https://vd171.ru
+   Site           : https://vd.priv8.ru
+   Source         : https://github.com/VD171/VD-Backup
+   GitHub         : @VD171 https://github.com/VD171
+   XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
+   XDA thread     : https://xdaforums.com/t/VD-Backup.4807267/
+   Telegram       : @VD_Priv8 https://t.me/VD_Priv8
+   Channel        : @Priv8_VD https://t.me/Priv8_VD
+   Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
+   E-mail         : vd.priv8@pm.me
+  ======================================================================
+-->
+
 > **Languages:** [English](../../module/etc/RECOVERY.md) · [العربية](../ar/RECOVERY.md) · [Čeština](../cs/RECOVERY.md) · [Deutsch](../de/RECOVERY.md) · [Español](../es/RECOVERY.md) · [فارسی](../fa/RECOVERY.md) · [Français](../fr/RECOVERY.md) · [हिन्दी](../hi/RECOVERY.md) · [Bahasa Indonesia](../id/RECOVERY.md) · Italiano · [日本語](../ja/RECOVERY.md) · [한국어](../ko/RECOVERY.md) · [Nederlands](../nl/RECOVERY.md) · [Polski](../pl/RECOVERY.md) · [Português](../pt/RECOVERY.md) · [Русский](../ru/RECOVERY.md) · [Svenska](../sv/RECOVERY.md) · [ไทย](../th/RECOVERY.md) · [Türkçe](../tr/RECOVERY.md) · [Українська](../uk/RECOVERY.md) · [Tiếng Việt](../vi/RECOVERY.md) · [中文](../zh/RECOVERY.md)
 
 ---
@@ -13,7 +37,7 @@ opzionalmente cifrati con un `.age` finale.
 possiede solo i file. La cartella contiene allora anche `manifest.full.age` (il manifest completo) e
 due piccoli file `stub.*.age`. In quel caso `manifest.json` è solo un marcatore minimo e non
 sensibile; i dettagli reali sono in `manifest.full.age`. Tutto ciò che è portatile (gli archivi di
-dati e `manifest.full.age`) si decifra con la sola **passphrase** - vedi il passo 1. I file
+dati e `manifest.full.age`) si decifra con la sola **passphrase**, vedi il passo 1. I file
 `stub.dev.age` / `stub.pass.age` sono solo la cache di listing su dispositivo del modulo; puoi
 ignorarli su un PC.
 
@@ -26,7 +50,7 @@ ignorarli su un PC.
 
 ## 1. Decifrare (solo se il file termina con `.age`)
 
-Passphrase (il modo portatile - funziona su qualsiasi PC con la sola passphrase):
+Passphrase (il modo portatile, funziona su qualsiasi PC con la sola passphrase):
 
 ```
 age -d -o data.tar.zst  data.tar.zst.age      # age will prompt for the passphrase

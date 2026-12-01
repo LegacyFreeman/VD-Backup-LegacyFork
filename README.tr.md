@@ -56,7 +56,7 @@
 | Home | Apps | Schedule |
 |:---:|:---:|:---:|
 | ![Home](docs/screenshots/tr/home-dark.png) | ![Apps](docs/screenshots/tr/apps-dark.png) | ![Schedule](docs/screenshots/tr/schedule-dark.png) |
-| **Destinations** | **Settings** | **Activity log** |
+| **Hedefler** | **Ayarlar** | **Etkinlik günlüğü** |
 | ![Destinations](docs/screenshots/tr/destinations-dark.png) | ![Settings](docs/screenshots/tr/settings-dark.png) | ![Activity log](docs/screenshots/tr/activitylog-dark.png) |
 
 ---
@@ -77,8 +77,8 @@ Neo-Backup ve Android-DataBackup yedeklerini içe aktarabilir.
 - **Uygulamalar:** APK (temel + split'ler), uygulama verisi (`/data/data`), cihazca korunan veri
   (`/data/user_de`), harici veri (`Android/data`), OBB, medya.
 - **Sistem/özel veri:** izinler, AppOps ve (tercihe bağlı) SSAID, root'un izin verdiği yerlerde.
-- **Yedekleme modları:** **Full** (taşınabilir `tar.zst`), **Snapshot** (artımlı +
-  sürümlü, `restic` ile) ve **Mirror** (1:1 eşitleme, `rclone`/`rsync` ile).
+- **Yedekleme modları:** **Tam** (taşınabilir `tar.zst`), **Anlık görüntü** (artımlı +
+  sürümlü, `restic` ile) ve **Ayna** (1:1 eşitleme, `rclone`/`rsync` ile).
 - **Sadık koruma:** SELinux bağlamları, uid/gid, modlar, xattr ve yetenekler (capabilities).
 - **Sıkıştırma:** yok / lz4 / zstd / gzip (gzip = "uyumluluk modu", her yerde açılır).
 - **Şifreleme:** isteğe bağlı ve taşınabilir (`age` + parola ya da AES-256 zip), asla cihaz
@@ -98,7 +98,7 @@ Neo-Backup ve Android-DataBackup yedeklerini içe aktarabilir.
   ve yapılandırmalarını) hepsini veya bir dosya ağacından seçtiğiniz bir alt ağacı, her dosya
   kendi özgün sahibi ve SELinux bağlamıyla geri yüklenerek, böylece root çalışmaya devam eder.
   Gelişmiş, yalnızca seçtikleriniz.
-- **Zamanlama + otomasyon:** tek bir uygulamayı, bir kümeyi veya tüm uygulamaları hedefleyen
+- **Zamanlama + otomasyon:** tek bir uygulamayı, bir kümeyi veya tüm uygulamaları, bir veya daha fazla Android kullanıcısı için (bir iş profili dahil), hedefleyen
   **yedekleme veya geri yükleme** için yinelenen işler, keep-N budamayla, ayrıca
   kurulum/güncellemede katılımlı otomatik yedekleme ve bir hariç tutulan uygulamalar listesi.
 - **Kurulum kaynağı:** geri yüklenen uygulamalar varsayılan olarak kurulum kaynağı olarak
