@@ -130,27 +130,16 @@ jobs:
           cp README.md LICENSE module/
           cp /tmp/bin.lock .github/bin-versions.lock
 
-      - name: Assemble release zip
+      # Build the SAME variant set a full release publishes (universal-full/lite + four per-ABI
+      # + on-demand addons + per-variant manifests + update-mmrl.json), via the shared packager.
+      # A binary refresh must ship the universal-lite too, or the KernelSU catalog (assetPattern
+      # *-universal-lite.zip) and MMRL cannot sync the patch. NOTES fills update.json.
+      - name: Package release variants
         if: steps.chk.outputs.state == 'changed'
-        run: cd module && zip -r9 "../VD-Backup-${{ steps.v.outputs.name }}-universal-full.zip" . -x 'bin/*/.gitkeep'
-
-      # version.sh regenerates update.json with the -universal-full zipUrl template but EMPTY
-      # size/sha256/notes placeholders. Fill them here from the built zip, exactly like the
-      # release workflow does, so the in-app update check is not served a 0-byte, unsigned,
-      # note-less entry pointing at a mismatched zip name (that broke the v1.08.1 refresh).
-      - name: Fill update.json (size + sha256 + notes)
-        if: steps.chk.outputs.state == 'changed'
-        run: |
-          VER="${{ steps.v.outputs.name }}"
-          zip="VD-Backup-${VER}-universal-full.zip"
-          sz=$(stat -c%s "$zip"); sh=$(sha256sum "$zip" | cut -d' ' -f1)
-          url="https://github.com/VD171/VD-Backup/releases/download/${VER}/${zip}"
-          notes="Binary refresh: the bundled, pre-compiled upstream tools (rclone, restic, tar, ...) were updated to their latest versions. No app or feature changes from the previous release; per-binary source and SHA-256 are in bin/<abi>/PROVENANCE.json (see docs/BINARIES.md)."
-          tmp=$(mktemp)
-          jq --arg url "$url" --argjson size "$sz" --arg sha "$sh" --arg notes "$notes" \
-             '.zipUrl=$url | .size=$size | .sha256=$sha | .notes=$notes' module/update.json > "$tmp"
-          mv "$tmp" module/update.json
-          cat module/update.json
+        env:
+          VER: ${{ steps.v.outputs.name }}
+          NOTES: "Binary refresh: the bundled, pre-compiled upstream tools (rclone, restic, tar, ...) were updated to their latest versions. No app or feature changes from the previous release; per-binary source and SHA-256 are in bin/<abi>/PROVENANCE.json (see docs/BINARIES.md)."
+        run: sh .github/scripts/package-variants.sh "$VER"
 
       # Publish the release BEFORE committing the version bump: a failed publish must never leave the
       # branch bumped with update.json pointing at a 404 release. This runs on a schedule with no human
@@ -166,6 +155,12 @@ jobs:
           gh release delete "$VER" -y --cleanup-tag || true
           gh release create "$VER" \
             "VD-Backup-${VER}-universal-full.zip" \
+            "VD-Backup-${VER}-universal-lite.zip" \
+            "VD-Backup-${VER}-arm64-v8a-full.zip" \
+            "VD-Backup-${VER}-armeabi-v7a-full.zip" \
+            "VD-Backup-${VER}-x86-full.zip" \
+            "VD-Backup-${VER}-x86_64-full.zip" \
+            assets-${VER}-*.tar.zst \
             --title "VDBackup ${VER} (binary refresh)" \
             --notes "Automated refresh of the bundled, pre-compiled upstream tools (Termux + ABX) to their latest versions. Source and SHA-256 of every binary are in bin/<abi>/PROVENANCE.json; see docs/BINARIES.md."
 
@@ -174,6 +169,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add module/module.prop module/update.json .github/bin-versions.lock
+          git add module/module.prop module/update.json module/update-mmrl.json \
+                  module/update-universal-lite.json module/update-arm64-v8a.json \
+                  module/update-armeabi-v7a.json module/update-x86.json module/update-x86_64.json \
+                  .github/bin-versions.lock
           git commit -m "chore: binary refresh ${{ steps.v.outputs.name }}"
           git push
